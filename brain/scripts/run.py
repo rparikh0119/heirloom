@@ -14,6 +14,7 @@
         # demo clock: the droid thinks it's 9:58, so its 10 am moment happens while you film.
         # The overlay says "demo clock" so the footage stays honest. Only the time of day moves, not the date
     python scripts/run.py --body unity --voice --mic 2 --cartridge cartridges/riya --learn
+        # add --quiet-seconds 20 for the learning take on camera (the real droid stays quiet 120 s after a "no")
         # learning loop v0: it learns which of its authored moves lands for a wave, a thumbs up, a heart.
         # Thumbs up / heart within 6 s = landed. "no" / "not now" / "shh" = missed. Silence = nothing
         # Also: family chirps drift toward what you warm to, and it picks up how you move (habits),
@@ -86,6 +87,8 @@ def main() -> None:
                         help="learning loop v0: learn which authored move lands (needs --cartridge)")
     parser.add_argument("--clock", default=None,
                         help="demo clock: pretend it's this time of day (e.g. 9:58), so a moment happens on camera")
+    parser.add_argument("--quiet-seconds", type=float, default=None,
+                        help='demo: how long it stays quiet after a "no" (default 120). 20 lets the learning take finish on camera')
     args = parser.parse_args()
     offset = _clock_offset(args.clock) if args.clock else None
 
@@ -126,6 +129,11 @@ def main() -> None:
         if args.learn:
             print("[learn] on: learns which move lands, logged to <cartridge>/logs/decisions.jsonl" if cartridge
                   else "[learn] off: --learn needs a --cartridge to keep what it learns")
+        if args.quiet_seconds is not None:
+            import heirloom.wear.responses as responses
+            real = responses.QUIET_S
+            responses.QUIET_S = max(0.0, args.quiet_seconds)
+            print(f'[learn] demo: quiet for {responses.QUIET_S:.0f} s after a "no" (the real droid waits {real:.0f} s)')
         brain.label = args.name or (_label_from(args.cartridge) if args.cartridge else "NO CARTRIDGE")
         if cartridge:
             print("[dials] " + "  ".join(f"{k} {v:.3f}" for k, v in brain.character.dials.items()))

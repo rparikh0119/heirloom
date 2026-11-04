@@ -243,7 +243,8 @@ class HeirloomBrain:
                               "candidates": arms, "masked": sorted(masked), "probs": p["probs"], "chosen": chosen,
                               "explored": p["explored"], "learner": "bucket_ts/1",
                               "layers": {k: round(v, 2) for k, v in self.cartridge.weights(self.today).items()}})
-        self._decided[did] = {"bucket": bucket, "arm": chosen, "default": r.motion, "arms": arms, "t": self.t}
+        self._decided[did] = {"bucket": bucket, "arm": chosen, "default": r.motion, "arms": arms, "t": self.t,
+                              "quiet": bool(masked)}
         if len(self._decided) > 50:
             self._decided.pop(next(iter(self._decided)))
         self.rewards.start(did, self.t)
@@ -284,7 +285,9 @@ class HeirloomBrain:
         d = self._decided.get(did)
         if d is None:
             return
-        if reward == 0:
+        if reward == 0 and not d.get("quiet"):
+            # A "no" to an answer it was already keeping quiet doesn't restart the quiet window.
+            # Otherwise every quiet answer met with "no" would keep it quiet forever (found Nov 3).
             self._last_cold = self.t
         self.decisions.write({"decision_id": did, "reward": reward, "cue": cue, "delay_s": round(self.t - d["t"], 2)})
         drifted = ""

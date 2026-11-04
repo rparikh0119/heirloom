@@ -22,6 +22,11 @@ show me a memory | show_memory
 
 # the word it should learn on camera (must be a "huh" first, then you teach it with a wave)
 beep boop buddy | huh
+# other teaching words to compare (pick the one that scores lowest toward any command, ideally under 0.40)
+zoop zoop | huh
+bleep bloop | huh
+hey noodle | huh
+yo pickle | huh
 
 # things it should NOT pretend to understand
 what's the weather like | huh

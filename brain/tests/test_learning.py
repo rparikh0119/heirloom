@@ -218,5 +218,22 @@ def main() -> None:
     print(f"\n{ok}/{len(CHECKS)} passed")
 
 
+@check("a \"no\" to a quiet answer doesn't restart the quiet window (the learning shot can't get stuck)")
+def _(tmp):
+    b = droid(tmp)
+    b._last_cold = b.t                     # it was just told "no", so only quiet moves for QUIET_S
+    b.handle(Event("wave", source="hands"))
+    chosen = [l for l in b.decisions.lines if "chosen" in l][-1]["chosen"]
+    assert chosen == "listen", chosen      # the only quiet answer to a wave
+    start = b._last_cold
+    b.pass_time(2.0)
+    b.handle(Event("scold", source="voice"))
+    assert b._last_cold == start, "a no to a forced quiet answer restarted the quiet window"
+    b.pass_time(121.0)                     # the first window runs out on time
+    b.handle(Event("wave", source="hands"))
+    last = [l for l in b.decisions.lines if "chosen" in l][-1]
+    assert not last["masked"], last
+
+
 if __name__ == "__main__":
     main()
