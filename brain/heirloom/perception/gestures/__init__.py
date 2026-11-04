@@ -76,8 +76,13 @@ class GestureDetector:
                 ready.append((g, "both"))
 
         if not two_hand_on:
+            from .pet import NEAR, nearest
             for side, hand in states.items():
+                near = nearest(hand) < NEAR          # petting or reaching: waves, beckons and poses don't count (Nov 4)
                 for g in (g for g in self.gestures if g.hands == 1):
+                    if near and g.name not in ("pet", "high_five"):
+                        self._update(g, False, self._mem[side], dt)
+                        continue
                     if self._update(g, g.check(hand, self._mem[side], ctx), self._mem[side], dt):
                         ready.append((g, side))
 

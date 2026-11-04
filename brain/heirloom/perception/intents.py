@@ -67,6 +67,9 @@ EXTRA: dict[str, list[str]] = {
                    "take my picture", "take a picture of this", "photo time", "picture time", "take a photo of this"],
     "record":  ["record a message", "record something", "record me", "take a note", "save this",
                 "keep this", "remember this for me", "start recording"],
+    "intro":   ["what's your name", "whats your name", "what is your name", "who are you", "what are you",
+                "what can you do", "what do you do", "show me what you can do", "do a trick", "do something",
+                "tell me about yourself", "introduce yourself", "what's your deal"],   # Nov 4: a stranger's first questions
     "play_memory": ["play the recording", "play a recording", "play my message", "play the message",
                     "play that back", "let me hear it", "play the one", "play my recording", "play it again"],
 }

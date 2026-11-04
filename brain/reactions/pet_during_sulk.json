@@ -1,0 +1,10 @@
+{
+  "note": "Petting melts a sulk, like a heart (Nov 4).",
+  "when": "pet",
+  "only_while": [
+    "sulk"
+  ],
+  "motion": "love",
+  "sound": "content",
+  "mode": "awake"
+}

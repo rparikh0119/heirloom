@@ -1,8 +1,9 @@
 {
-  "note": "Wave or 'wake up' while asleep: stretches awake.",
+  "note": "Wave, pet or wake up while asleep: stretches awake.",
   "when": [
     "wave",
-    "wake"
+    "wake",
+    "pet"
   ],
   "only_while": [
     "sleep"

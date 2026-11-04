@@ -64,6 +64,8 @@ CHIRPS = {
     "tick":    lambda p, s: [tone(1700 * p, 1700 * p, .045 * s, amp=.3)],
     "shutter": lambda p, s: [tone(2400 * p, 900 * p, .05 * s, "square", amp=.25), rest(.03 * s),
                              tone(1300 * p, 1900 * p, .09 * s, amp=.35)],
+    "content": lambda p, s: [tone(480 * p, 640 * p, .26 * s, wobble=.06, wobble_hz=18, amp=.33), rest(.04 * s),
+                             tone(640 * p, 560 * p, .22 * s, wobble=.05, wobble_hz=18, amp=.28)],   # petted: a soft purr (Nov 4)
     "huh":     lambda p, s: [tone(620 * p, 760 * p, .12 * s, wobble=.03, wobble_hz=9, amp=.35), rest(.05 * s),
                              tone(700 * p, 1350 * p, .2 * s, amp=.35)],
     "learned": lambda p, s: [tone(800 * p, 1300 * p, .1 * s, amp=.35), tone(1300 * p, 1050 * p, .12 * s, amp=.32),

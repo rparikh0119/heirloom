@@ -1,0 +1,6 @@
+{
+  "note": "Wake up when it is already awake: a quick perk, I am up (Nov 4).",
+  "when": "wake",
+  "motion": "curious",
+  "sound": "notice"
+}

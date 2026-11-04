@@ -18,9 +18,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 WINDOW = 6.0                     # seconds. Design guess (the report: 5 to 8 s, no sourced number)
-WARM = {"good": "thumbs up", "heart": "heart"}
+WARM = {"good": "thumbs up", "heart": "heart", "pet": "pet"}
 COLD = {"scold": "\"no\"", "not_now": "not now", "shh": "shh", "offended": "middle finger"}
-PASS_THROUGH = {"hearing", "listen", "unknown"}   # reflexes and "huh?" don't close the window
+PASS_THROUGH = {"hearing", "listen", "unknown", "close"}   # reflexes and "huh?" don't close the window
 
 
 @dataclass

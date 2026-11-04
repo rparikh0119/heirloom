@@ -13247,6 +13247,8 @@ MonoBehaviour:
   visible: 1
   textSize: 0.2
   movesShown: 4
+  showMoments: 1
+  habitsShown: 4
 --- !u!114 &636839802
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30422,7 +30424,7 @@ MonoBehaviour:
   yawAxis: {x: 0, y: 1, z: 0}
   rollAxis: {x: 0, y: 0, z: 1}
   antennaAxis: {x: 0, y: 1, z: 0}
-  canRoll: 1
+  canRoll: 0
   hideLinkage: 1
   preview: 0
   previewPose:
@@ -35568,6 +35570,8 @@ MonoBehaviour:
   visible: 1
   textSize: 0.2
   movesShown: 4
+  showMoments: 1
+  habitsShown: 4
 --- !u!114 &1715225786
 MonoBehaviour:
   m_ObjectHideFlags: 0

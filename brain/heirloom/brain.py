@@ -34,6 +34,18 @@ HUH_COOLDOWN = 8.0         # seconds between "huh?"s
 HUH_MAX_WORDS = 8          # it only asks "huh?" about short things. Longer ones it understands or lets go
 REFLEXES = {"hearing"}     # the moment you start talking (whisper_voice), before it knows what you said
 
+# Nov 4, from the dead-end audit: a new person shouldn't hit silence that reads as "broken".
+STIR_WINDOW = 8.0          # asleep: the first thing you do makes it stir, a second try within this many seconds wakes it
+NO_STIR = {"unknown", "listen", "hearing", "close", "photo_taken", "recorded", "play_memory"}  # voices in the room don't stir it
+CLOSE_M = 0.30             # leaning in closer than this (metres, head to head) gets a bashful tilt
+CLOSE_RESET = 0.42         # it has to sit back past this before leaning in counts again
+CLOSE_COOLDOWN = 12.0      # seconds between bashful tilts
+HINT_AFTER = 20.0          # seconds of nothing it understood, with someone in front of it, before the overlay offers a hint
+HINT_STATE_AFTER = 5.0     # asleep or sulking: offer the way out sooner
+HINTS = {"stuck": "try waving, a thumbs up, or reaching out to pet it",
+         "sleep": "it's asleep. wave, say hi, or pet it to wake it",
+         "sulk": "it's sulking. say sorry, or give it a moment"}
+
 
 class HeirloomBrain:
     def __init__(self, play_sound, reactions_dir=None, cartridge=None, wear_ignores=(), show_photo=None,
@@ -111,6 +123,11 @@ class HeirloomBrain:
         self._decided: dict[str, dict] = {}                  # recent decisions by id, to learn from
         self._n_decisions = 0
         self._last_cold = -1e9
+        self._last_stir = -1e9                               # asleep: when it last stirred (Nov 4)
+        self._lean_ready, self._last_close = True, -1e9      # leaning in close (Nov 4)
+        self._last_understood = 0.0                          # last time something got a reaction (overlay hint)
+        self._present_since: float | None = None             # when someone sat down in front of it
+        self._mode_since, self._mode_seen = 0.0, AWAKE       # how long it's been in this mode (hints)
         self.estimate_odds = True                           # the time skip turns this off: no log, years of decisions
         self.last_learning: dict = {}                        # what the overlay shows about the last decision
         if self.meaning is not None:                         # learned words help it understand close variations too
@@ -174,9 +191,13 @@ class HeirloomBrain:
 
         r = choose(self.reactions, e.name, self.mode, bool(current and current.blocks_by_default))
         if r is None:
+            if self.mode == "sleep" and e.name not in NO_STIR:
+                return self._stir(e)
             if not any(e.name in x.when for x in self.reactions):
                 print(f"[brain] no reaction file for '{e.name}' (add one in brain/reactions/)")
             return None
+        if e.source != "presence":
+            self._last_understood = self.t
 
         if r.mode:
             self._set_mode(r.mode)
@@ -203,6 +224,40 @@ class HeirloomBrain:
             self._set_mode("rolling")
         self._sync_projection()
         return r.file
+
+    def _stir(self, e: Event) -> str | None:
+        """Asleep and you did something it doesn't wake for: it stirs (half opens, a sleepy murmur)
+        instead of ignoring you, so nobody thinks it froze. A second try soon after wakes it (Nov 4)."""
+        if self.t - self._last_stir < STIR_WINDOW:
+            self._last_stir = -1e9
+            print(f"[brain] {e.name} again while it stirred: waking up")
+            return self.handle(Event("wake", source=e.source, data=dict(e.data)))
+        self._last_stir = self.t
+        self._last_understood = self.t
+        self.expr.play("yawn")
+        self._sound("sleepy")
+        print(f"[brain] {e.name} while asleep: it stirs (do it again to wake it)")
+        return "stir"
+
+    def _lean(self, user_head) -> None:
+        """Leaning in close gets a bashful tilt, once, until you sit back (Nov 4)."""
+        if user_head is None:
+            return
+        d = sum(v * v for v in user_head) ** 0.5
+        if d > CLOSE_RESET:
+            self._lean_ready = True
+        elif d < CLOSE_M and self._lean_ready and self.t - self._last_close > CLOSE_COOLDOWN:
+            self._lean_ready, self._last_close = False, self.t
+            self.handle(Event("close", source="presence"))
+
+    def hint(self) -> str:
+        """A short line the overlay can show when someone seems stuck (Nov 4). Empty when they're doing fine."""
+        if self._present_since is None or self.mode in ("recording", "shooting", "replaying"):
+            return ""
+        since = max(self._last_understood, self._present_since)
+        if self.mode in ("sleep", "sulk"):
+            return HINTS[self.mode] if self.t - max(since, self._mode_since) > HINT_STATE_AFTER else ""
+        return HINTS["stuck"] if self.t - since > HINT_AFTER else ""
 
     def sense_body(self, hands: dict | None, head=None, roll: float | None = None) -> None:
         """A new hands message from Unity (or the robot's camera later). Only the habits wear looks,
@@ -424,6 +479,15 @@ class HeirloomBrain:
     def step(self, dt: float, user_head) -> tuple[Pose, dict]:
         self.t += dt
         self._user = user_head
+        near = user_head is not None and sum(v * v for v in user_head) ** 0.5 < self.presence.cfg.notice_distance
+        if near and self._present_since is None:
+            self._present_since = self.t
+        elif not near:
+            self._present_since = None
+        if self.mode != self._mode_seen:
+            self._mode_seen, self._mode_since = self.mode, self.t
+        if self.mode not in ("sleep", "sulk", "recording"):
+            self._lean(user_head)
         if self.roller.step(dt) and self.mode == "rolling":    # arrived
             self.mode = AWAKE
         if self.t >= self._next_tick:                        # about once a minute, wear can notice time passing
@@ -496,6 +560,7 @@ class HeirloomBrain:
                 "learn_explore": bool(self.last_learning.get("explored")),
                 "learn_chirp": self.last_learning.get("chirp", ""),
                 "habits_line": next((w.describe() for w in self.wear if w.name == "habits"), ""),
+                "hint": self.hint(),
                 "dials": {k: round(v, 3) for k, v in self.character.dials.items()},
                 "limit": self.character.wear_limit,
                 "moves": moves,

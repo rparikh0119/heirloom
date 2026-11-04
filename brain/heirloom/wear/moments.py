@@ -60,7 +60,7 @@ DORMANT_DAYS = 30     # a moment not seen this long is asleep (kept, just not ex
 MAX_PER_DAY = 6       # notes per event per day, so a burst of waves doesn't flood the page
 MAX_MOMENTS = 40      # per layer
 HOLD = 90.0           # seconds brain.moment stays set after a moment happens
-IGNORE = {"hearing", "listen", "unknown"}   # reflexes and "huh?" aren't moments
+IGNORE = {"hearing", "listen", "unknown", "close"}   # reflexes and "huh?" aren't moments
 DAY = 1440
 
 
