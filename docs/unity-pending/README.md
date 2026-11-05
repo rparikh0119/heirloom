@@ -20,6 +20,10 @@ New:
 
 Copy `StuckHint.cs` into `Assets/Heirloom/Scripts/`. In the scene: GameObject > 3D Object > Text - TextMeshPro, add the StuckHint component, drag in the BrainLink object and the Reachy (ReachyRig). Press Play: after 20 s of nothing it understands, a line appears under the robot.
 
-## 3. ReachyRig: untick Can Roll
+## 3. WearTint.cs (patina stages)
+
+Replace `Assets/Heirloom/Scripts/WearTint.cs` with this folder's `WearTint.cs`. The robot then tints through the six patina stages as it wears in: bright copper when fresh, verdigris for the oldest droids. The six colours are editable in the Inspector. Strength 0 shows the original white Reachy. The old version multiplied toward "aged ivory".
+
+## 4. ReachyRig: untick Can Roll
 
 The wheels are gone, so beckoning shouldn't slide it across the desk.

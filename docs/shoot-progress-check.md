@@ -1,134 +1,95 @@
-# Shoot · Progress check (Thursday)
+# Shoot · Proof of concept progress
 
-*Every working feature, in the order that needs the fewest restarts. Replaces shoot-oct28.md. Everything below was run through the brain on Nov 3 and behaves as written, except where it says "check".*
+*One robot, one clip per feature. Every clip should make sense with the sound off: you explain the nuance live, the footage shows it happening. Replaces the Nov 3 version (the second, aged Reachy and the fresh vs worn shot are gone).*
 
-Every terminal starts with:
+Every terminal:
 ```
-cd E:\HEIRLOOM\brain
+cd /d E:\HEIRLOOM\brain
 .venv\Scripts\activate
 ```
 
 ---
 
-## 0. Before the headset goes on (10 min)
+## 0. Setup (10 min)
 
-1. `python scripts\demo_cartridges.py`. Rebuilds the four demo droids so their years end today. Run it again between takes if a take left wear on a droid.
-2. `python scripts\meaning_check.py --file scripts\my_lines.txt`. Look at the teaching words near the bottom. "beep boop buddy" scored 0.45 last time and the line is 0.50, so it works but with a thin margin. If one of zoop zoop, bleep bloop, hey noodle or yo pickle scores under 0.40 toward every command, use that one in shot 6 instead.
-3. Unity: open the project and press Play once without the headset. The two scripts that changed on Oct 27 already compiled (the build is newer than both), so this is only a glance at the console.
-4. **Recording test, 15 seconds.** Run shot 1, capture on the Quest, check the clip on the PC: passthrough, the robot, chirps audible. If the headset capture misses the PC app or its audio, fall back to the Unity Game view in OBS plus a phone filming you from behind.
-5. OBS (optional): record the terminal too. The `[event]`, `[understood]`, `[moment]`, `[learn]` lines are good B-roll for a non-robotics audience.
-6. Overlay: **W** (Game view focused) shows or hides the wear panel. Hidden for section A, shown from B on.
+1. `python scripts\demo_cartridges.py` rebuilds the demo droids. Run it again if a take leaves wear you don't want.
+2. **Unity scene**
+   - Delete the second (aged) Reachy. One robot only.
+   - On the Reachy, **untick Can Roll** (ReachyRig).
+   - On the Reachy, **Add Component > Pulse Glow**. Press Play: a copper glow appears on the head. If it sits in the wrong spot, nudge **Eye Offset** until it's at the eye, and copy the values before you stop Play.
+3. **Recording test, 15 s:** capture on the Quest, check passthrough, robot, glow and chirps on the PC.
+4. **W** toggles the wear panel. Off for the basics, on for routines, passed down and learning.
+
+## How to make every clip read
+
+- Robot and your hands both in frame, robot near the centre.
+- One action per take. Hold still 2 s before and after, so you have room to cut.
+- Make gestures slower and bigger than feels natural.
+- Say lines clearly, facing the robot.
+- 10 to 20 s per clip is plenty.
 
 ---
 
-## A · Base features (one run, worn droid)
+## The clips
 
+Most clips use this run (1 pm demo clock, so no routine fires by accident):
 ```
 python scripts\run.py --body unity --voice --mic 2 --cartridge cartridges\demo\desk_student_year1 --clock 13:00
 ```
-Why `--clock 13:00`: this droid has routines at about 10:13, 3:26 pm and 11:26 pm, and each one counts for 45 minutes either side. Filming at the real time, a wave between 9:28 and 10:58, a thumbs up or beckon between 2:41 and 4:11, or "good night" between 10:41 pm and 12:11 am would play a family chirp instead of the normal one. 1 pm is clear of all of them. The panel is hidden here, so the demo clock never shows.
 
-| # | Shot | Do / say | What should happen |
+| # | Clip | Do / say | What it shows |
 |---|---|---|---|
-| 1 | Presence | Walk in from across the room, sit at the desk. Lean left and right. Step away. | Notice chirp at about 2.7 m, head and base follow you, glances around when you leave. |
-| 2 | Hands | Wave. Thumbs up. Beckon. Palm out. Heart with both hands. | hello, happy, curious, backs off, love. |
-| 3 | Voice, exact | "hello", "good job", "come here" | Same reactions, no wake word needed up close. |
-| 4 | Voice, any phrasing | "you're such a good little robot", "I'm so proud of you" | Understood by meaning (terminal: `[understood] ... (meaning 0.6x)`). |
-| 5 | It asks instead of guessing | "what's the weather like" | Head tilt, "huh?" chirp. |
-| 6 | It learns your word | **Wait 10 s after shot 5** (it only asks "huh?" once every 8 s). Say "beep boop buddy" → "huh?" → wave within 6 s → say "beep boop buddy" again | The "oh, got it" chirp plays **on the wave**. The second time you say it, it answers with hello. Terminal: `[learned]`. |
-| 7 | Sulk and forgive | Middle finger (or "get lost"). Thumbs up. Then "I'm sorry" or a heart. | Turns away and sulks, ignores the thumbs up, forgives on sorry or heart. |
-| 8 | Sleep and wake | "good night". Thumbs up. "good morning". | Yawns and sleeps, ignores praise, stretches awake. |
-| 9 | Voice memory | "remember this", one sentence. Then "let me hear it". | Records, "saved" chirp, plays it back through the tape filter between two soft chirps. |
-| 10 | Photo | Two-hand frame (or "take a picture"). Then "show me a memory". Then "not now" while it projects. | Three ticks, shutter, "saved". Photo projected on the desk. "not now" retires that photo for good. |
+| 1 | **Heartbeat** | Sit still in front of it for 5 s. Wave. Wait 10 s. Pet its head a few times. | A slow copper glow pulsing at rest. The wave makes it quicken, then it settles back. Petting makes each beat swell deeper. |
+| 2 | **It notices you** | Start across the room. Walk in, sit, lean left and right. | Notice chirp, its head follows you. Its heartbeat jumps when you sit down. |
+| 3 | **Hands** | Wave. Thumbs up. Beckon. Palm out. Heart. High five. | A different reaction for each one. |
+| 4 | **Petting** | Reach out slowly and rest your hand on its head, then stroke it. | It leans into your hand and purrs. |
+| 5 | **Voice** | "hello". "you're such a good little robot". "what's the weather like". | Exact words work, other phrasings work, and it tilts its head and asks "huh?" when it doesn't know. |
+| 6 | **Teach it a word** | Wait 10 s after a "huh". Say your word, it asks "huh?", wave within 6 s, then say the word again. | The "got it" chirp plays on the wave, and the second time it answers with hello. |
+| 7 | **Sulk** | Middle finger. Thumbs up. "I'm sorry" (or pet it). | It turns away, ignores the praise, forgives you. Its glow goes faster and shallower while it sulks. |
+| 8 | **Sleep** | "good night". Thumbs up. Thumbs up again. | It falls asleep with a slow dim pulse, stirs at the first thumbs up, wakes at the second. |
+| 9 | **Voice memory** | "remember this", one sentence, then "let me hear it". | Antennas up while it listens, then your own voice played back through a tape filter. |
+| 10 | **Photo** | Two-hand frame. "show me a memory". "not now". | Three ticks and a shutter, the photo projected on your desk, retired for good on "not now". |
+| 11 | **Meeting it** | "what's your name". Then lean in close. | It shows off with a happy wiggle, then gets bashful when you lean in. |
 
----
+## Routines (panel on, W)
 
-## B · Routines and the family chirp
-
-Overlay on (W).
-
-**B1. Any wave is just hello**
+**12a. Just hello**
 ```
 python scripts\run.py --body unity --voice --mic 2 --cartridge cartridges\demo\desk_student_year1 --clock 14:00
 ```
-Real wave with your hand (number keys never count). Core hello chirp. Panel: "14:00 demo clock", ROUTINES list, nothing lit.
+Wave. Normal hello, nothing lit on the panel.
 
-**B2. Same wave at its usual time**
+**12b. Its usual time**
 ```
 python scripts\run.py --body unity --voice --mic 2 --cartridge cartridges\demo\desk_student_year1 --clock 9:58
 ```
-Wave. Panel lights **NOW wave around 10:13**, "family chirp", "seen on ~210 days since Nov 2025", "keeper L1 · a student at a desk". The chirp is the family version of hello. The NOW line stays up for about 90 seconds after the wave.
+Same wave. The panel lights **NOW wave around 10:13** and plays the family chirp. Cut 12a and 12b together. The panel says "demo clock", so mention that the time is set for filming.
 
-Say it on camera or in the edit: the time is faked so it can be filmed now, and the panel says "demo clock".
+## Passed down (panel on)
 
----
-
-## C · Passed down (the core question)
-
+**13.**
 ```
 python scripts\run.py --body unity --voice --mic 2 --cartridge cartridges\demo\desk_student_passed_on --clock 9:58
 ```
-The same droid, handed to a new keeper today. Before you wave, ROUTINES shows the old keeper's routines marked "· L1". Wave. Panel: **NOW wave around 10:13**, "family chirp, passed down", "keeper L2 · the next keeper", "passed down from keeper L1 · a student at a desk".
+Wave. The panel shows "family chirp, passed down" and "passed down from keeper L1". Same robot, new keeper, and the habit came with it.
 
-What it learned came with it, on camera.
+## Learning, live (panel on)
 
----
-
-## D · Fresh vs worn, side by side
-
-Two terminals, Unity scene with both droids.
-```
-python scripts\run.py --body unity --voice --mic 2 --port 8765 --cartridge cartridges\demo\fresh
-python scripts\run.py --body unity --port 8766 --cartridge cartridges\demo\loud_family_year12 --learn
-```
-Only one brain gets the mic. Use hands for the worn one. Wave at each, thumbs up at each.
-
-- Fresh: stiff, answers a wave with the designed hello.
-- Worn: fluent, answers a wave with the **happy wiggle**, moves quicker and bigger.
-- Worn panel: "LEARNING wave · (time of day) -> happy · worked about 30 of 30" and "moves like: quicker, bigger, busier · L1 100%". The time of day is the real one (morning, afternoon, evening or night).
-
-`--learn` is live on the worn one, so don't say "no" to it unless you mean it. `demo_cartridges.py` resets it.
-
----
-
-## E · B-roll from the PC (no headset)
-
-- `python scripts\time_skip.py --profile desk_student --years 1`. The "routines it noticed" line.
-- `python scripts\dialect_listen.py`, then `00_all_in_a_row.wav` over the B shots. **Listen first**: none of the chirp changes have been heard yet.
-- `python tests\test_wear_moments.py`. A screen of PASS lines.
-- `python scripts\learn_sim.py`. Learning curves for 30 fake owners.
-
----
-
-## F · Learning loop, live
-
+**14.**
 ```
 python scripts\run.py --body unity --voice --mic 2 --cartridge cartridges\demo\fresh --learn --quiet-seconds 20
 ```
-Overlay on. Wave, wait for its answer. Thumbs up **only** when it answers with the happy wiggle. Say "no" to hello or curious. When it answers with the small quiet "listen" move, **do nothing**: that's it keeping quiet after a "no", and reacting to it teaches nothing useful. Leave about 5 seconds between waves.
-
-`--quiet-seconds 20` shortens its quiet spell after a "no" from 2 minutes to 20 seconds, so the take fits. Same honesty as the demo clock: say so in the edit. In the Nov 3 simulation of this exact take, the wiggle won four waves in a row after about 2 minutes (19 to 28 waves). Plan a 3 to 4 minute take and cut it down.
-
-Family chirp drift: run `desk_student_year1 --clock 9:58 --learn`, wave, thumbs up right after the family hello. Panel: "family chirp drifted: +0.x% pitch". One step is tiny on purpose, so it's a panel shot, not an audio one.
+Wave, wait for its answer. Thumbs up (or pet it) **only** for the happy wiggle, "no" to anything else, and **do nothing** when it answers with the small quiet "listen" move. About 5 s between waves. The wiggle usually wins within 2 to 3 minutes: film it all and cut it to the moment the panel's LEARNING line flips. `--quiet-seconds 20` shortens its quiet spell after a "no" from 2 minutes. Mention that in class.
 
 ---
 
 ## Skip
 
-- Rolling (dropped with the wheels).
-- The shh gesture (`shh.py` is still your exercise, 5 of 6). Saying "be quiet" works.
+- The second Reachy and fresh vs worn.
+- Rolling.
+- The shh gesture (still your exercise). "be quiet" works.
 
----
+## New since Nov 3
 
-## Fixed on Nov 3
-
-- **Learning take could never finish.** A "no" to its quiet answer restarted the 2-minute quiet spell, so with a "no" every 5 seconds it stayed quiet forever. Now a "no" to an answer it was already keeping quiet doesn't restart it. New test in `tests\test_learning.py` (14/14).
-- **`--quiet-seconds`** added to `run.py` for the learning take.
-- **Section A** now runs on a neutral demo clock so no routine fires mid-take.
-- **Shot list corrections:** the routine is at 10:13 now (not 10:03), the "oh, got it" chirp plays on the wave, and shot 6 needs 10 s after shot 5.
-
-## Still only you can check
-
-- Hearing the chirps (E).
-- Teaching word score on your PC (step 0.2).
-- Live gestures and voice in the headset, the head roll sign, and the panel text at real size.
+- **Heartbeat** (`heirloom/pulse.py`, `PulseGlow.cs`): its own resting rhythm, quicker on events, a bigger lift after time alone, deeper with care, uneven if neglected, slow asleep. 11 tests.
+- **Intuitiveness pass:** petting, high five, stirring while asleep, lean-in, answers to "what's your name", plus answers to "sorry" and "wake up" when it isn't sulking or asleep.

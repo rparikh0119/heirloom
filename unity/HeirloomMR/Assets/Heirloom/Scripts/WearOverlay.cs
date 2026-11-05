@@ -36,7 +36,10 @@ namespace Heirloom
         [Tooltip("How many habits to list")]
         public int habitsShown = 4;
 
-        const string Cream = "#E9DFC8", Oxblood = "#B5413A", Dim = "#6E675C", Rust = "#C77B3A";
+        // Patina palette (docs/patina-palette.md). Names kept so nothing else changes:
+        // Cream = bright copper (text), Oxblood = verdigris (the accent: NOW, landed, filled bars),
+        // Dim = turning bronze (labels), Rust = cuprite red, lifted so it reads over passthrough.
+        const string Cream = "#E6BE85", Oxblood = "#73CAB1", Dim = "#90774E", Rust = "#C0602E";
         static readonly string[] DialNames = { "curiosity", "sass", "boldness", "energy", "warmth" };
 
         TMP_Text _label;

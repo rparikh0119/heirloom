@@ -1,0 +1,15 @@
+PATINA PALETTE (light / mid / dark)
+1 BRIGHT COPPER  New          #E6BE85  #B19063  #856230
+2 CUPRITE RED    Weeks        #944920  #692A0D  #461202
+3 BROWN          Months       #9F7448  #825934  #6A4425
+4 DARK OXIDE     Years        #414141  #343737  #282D2E
+5 TURNING        First green  #B79260  #90774E  #6C8F7E
+6 VERDIGRIS      Decades      #8CE1C8  #73CAB1  #5AA78E
+
+SLIDE ROLES
+Background     #1C1F20
+Card / panel   #262A2B
+Title text     #E6BE85
+Body text      #EADCC6
+Muted text     #9C8D78
+Accent         #73CAB1

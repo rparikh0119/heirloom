@@ -96,6 +96,8 @@ class HeirloomBrain:
 
         # Wear: only with a cartridge. Each plug-in blends its layers into the brain.
         self.cartridge = cartridge
+        from .pulse import Pulse
+        self.pulse = Pulse(seed=(cartridge.droid.get("id") if cartridge else None) or "patina")   # its heartbeat (Nov 5)
         self.wear = load_wear() if cartridge is not None else []
         self.wear_ignores = set(wear_ignores)
         for w in self.wear:
@@ -154,6 +156,8 @@ class HeirloomBrain:
                 print(f"[understood] \"{e.data.get('said', '')}\" -> {event} ({how})")
                 return self.handle(Event(event, source=e.source, strength=e.strength,
                                          data={**e.data, "understood": how}))
+        if e.name not in ("unknown", "hearing", "photo_taken", "recorded"):
+            self.pulse.on_event(e.name)        # something happened: the heartbeat quickens (Nov 5)
         if e.name == "photo_taken" and not self._keep_photo(e):
             return None
         if e.name == "recorded" and not self._keep_recording(e):
@@ -482,6 +486,7 @@ class HeirloomBrain:
         near = user_head is not None and sum(v * v for v in user_head) ** 0.5 < self.presence.cfg.notice_distance
         if near and self._present_since is None:
             self._present_since = self.t
+            self.pulse.on_arrive()
         elif not near:
             self._present_since = None
         if self.mode != self._mode_seen:
@@ -524,7 +529,8 @@ class HeirloomBrain:
             ch[k] += v
         ch["drive_x"], ch["drive_z"] = self.roller.x, self.roller.z
         ch["iris"] = min(1.0, max(0.0, ch["iris"]))
-        ch["light"] = min(1.0, max(0.0, ch["light"]))
+        self.pulse.step(dt, self.mode, near)
+        ch["light"] = min(1.0, max(0.0, ch["light"])) * self.pulse.factor(self.mode)   # the heartbeat glow
 
         shown = self.mode if self.mode != AWAKE else info["mode"]
         return Pose(**ch), {**info, "mode": shown, "expression": self.expr.name or ""}
@@ -561,6 +567,7 @@ class HeirloomBrain:
                 "learn_chirp": self.last_learning.get("chirp", ""),
                 "habits_line": next((w.describe() for w in self.wear if w.name == "habits"), ""),
                 "hint": self.hint(),
+                "pulse": self.pulse.state(self.mode),
                 "dials": {k: round(v, 3) for k, v in self.character.dials.items()},
                 "limit": self.character.wear_limit,
                 "moves": moves,
