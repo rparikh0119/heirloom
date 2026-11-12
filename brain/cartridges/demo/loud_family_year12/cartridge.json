@@ -1,14 +1,14 @@
 {
   "format_version": 1,
   "droid": {
-    "id": "hl-ed33",
-    "born": "2014-10-30"
+    "id": "hl-4a3b",
+    "born": "2014-11-08"
   },
   "layers": [
     {
       "id": "L1",
       "label": "a loud family",
-      "since": "2014-10-30",
+      "since": "2014-11-08",
       "until": null,
       "source": {
         "type": "simulated",

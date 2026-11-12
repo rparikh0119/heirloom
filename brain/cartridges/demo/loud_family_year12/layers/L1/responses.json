@@ -1,0 +1,55 @@
+{
+  "schema": "heirloom.wear.responses/1",
+  "buckets": {
+    "wave|anytime": {
+      "happy": [
+        30.0,
+        0.0
+      ],
+      "hello": [
+        2.327,
+        0.447
+      ],
+      "listen": [
+        0.025,
+        0.025
+      ],
+      "curious": [
+        0.025,
+        0.543
+      ]
+    },
+    "good|anytime": {
+      "sheepish": [
+        0.025,
+        0.631
+      ],
+      "love": [
+        30.0,
+        0.0
+      ],
+      "happy": [
+        1.488,
+        1.367
+      ],
+      "hello": [
+        0.025,
+        0.025
+      ]
+    },
+    "heart|anytime": {
+      "sheepish": [
+        0.0,
+        0.281
+      ],
+      "love": [
+        0.0,
+        1.139
+      ],
+      "happy": [
+        30.0,
+        0.0
+      ]
+    }
+  }
+}

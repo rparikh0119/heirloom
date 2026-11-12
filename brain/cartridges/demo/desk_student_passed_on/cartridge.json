@@ -1,15 +1,15 @@
 {
   "format_version": 1,
   "droid": {
-    "id": "hl-ed40",
-    "born": "2025-10-27"
+    "id": "hl-c12f",
+    "born": "2025-11-05"
   },
   "layers": [
     {
       "id": "L1",
       "label": "a student at a desk",
-      "since": "2025-10-27",
-      "until": "2026-10-27",
+      "since": "2025-11-05",
+      "until": "2026-11-05",
       "source": {
         "type": "simulated",
         "profile": "desk_student",
@@ -30,7 +30,7 @@
     {
       "id": "L2",
       "label": "the next keeper",
-      "since": "2026-10-27",
+      "since": "2026-11-05",
       "until": null,
       "source": {
         "type": "lived"

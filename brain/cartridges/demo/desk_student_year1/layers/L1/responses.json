@@ -1,0 +1,91 @@
+{
+  "schema": "heirloom.wear.responses/1",
+  "buckets": {
+    "good|afternoon": {
+      "happy": [
+        0.27,
+        1.458
+      ],
+      "love": [
+        0.0,
+        0.521
+      ],
+      "sheepish": [
+        30.0,
+        0.0
+      ],
+      "hello": [
+        0.977,
+        0.456
+      ]
+    },
+    "wave|morning": {
+      "hello": [
+        0.494,
+        0.957
+      ],
+      "curious": [
+        25.346,
+        0.0
+      ]
+    },
+    "good|evening": {
+      "sheepish": [
+        13.072,
+        0.0
+      ]
+    },
+    "good|morning": {
+      "sheepish": [
+        7.461,
+        0.0
+      ]
+    },
+    "wave|afternoon": {
+      "curious": [
+        21.021,
+        0.0
+      ]
+    },
+    "heart|afternoon": {
+      "love": [
+        6.593,
+        0.0
+      ]
+    },
+    "wave|evening": {
+      "curious": [
+        21.021,
+        0.0
+      ]
+    },
+    "wave|night": {
+      "hello": [
+        0.0,
+        0.769
+      ],
+      "curious": [
+        11.549,
+        0.0
+      ]
+    },
+    "heart|night": {
+      "love": [
+        1.98,
+        0.0
+      ]
+    },
+    "heart|evening": {
+      "love": [
+        6.593,
+        0.0
+      ]
+    },
+    "good|night": {
+      "sheepish": [
+        4.803,
+        0.0
+      ]
+    }
+  }
+}

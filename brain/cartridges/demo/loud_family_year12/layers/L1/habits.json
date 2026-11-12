@@ -1,0 +1,14 @@
+{
+  "schema": "heirloom.wear.habits/1",
+  "style": {
+    "tempo": 1.258,
+    "amplitude": 0.2402,
+    "smoothness": 0.765,
+    "directness": 0.6444,
+    "settle": 0.3038,
+    "stillness": 0.4977,
+    "tilt": 0.4338
+  },
+  "days": 2072,
+  "last": "2026-10-29"
+}
