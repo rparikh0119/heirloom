@@ -42,6 +42,18 @@ namespace Heirloom
 
         public Channels Current { get; private set; } = new Channels();
 
+        /// <summary>True while a hand holds her or she's being placed or settling. The brain still moves
+        /// her head and antennas, but not where she stands (PatinaHandling owns that).</summary>
+        public bool Suspended { get; set; }
+
+        /// <summary>Where she now lives on the desk. Rolling (drive_x / drive_z) is measured from here.</summary>
+        public void SetHome(Vector3 position, Quaternion rotation)
+        {
+            _homePos = position;
+            _homeRot = rotation;
+            transform.SetPositionAndRotation(position, rotation);
+        }
+
         /// <summary>Head position at rest, in world space. The brain measures the user from here.</summary>
         public Vector3 HeadRestWorld => transform.TransformPoint(_headRestInRoot);
 
@@ -50,6 +62,10 @@ namespace Heirloom
         Quaternion _homeRot;
 
         Quaternion _headRest, _baseRest, _antLRest, _antRRest;
+        Quaternion _headTarget, _baseTarget;
+        bool _hasTarget;
+        [Tooltip("How fast the head catches up to the brain. Higher = snappier, lower = smoother (Nov 18).")]
+        public float smoothing = 10f;
         Vector3 _pitchB, _yawB, _rollB, _baseUpP;   // axes converted into the frames we rotate in
         bool _ready;
 
@@ -101,6 +117,10 @@ namespace Heirloom
         void Update()
         {
             if (preview) Apply(previewPose, fromPreview: true);
+            if (!_ready || !_hasTarget) return;
+            float k = 1f - Mathf.Exp(-smoothing * Time.deltaTime);   // glide every frame instead of snapping 30 times a second
+            head.localRotation = Quaternion.Slerp(head.localRotation, _headTarget, k);
+            baseLink.localRotation = Quaternion.Slerp(baseLink.localRotation, _baseTarget, k);
         }
 
         /// <summary>Called by HeirloomLink for every pose frame from the brain.</summary>
@@ -112,12 +132,13 @@ namespace Heirloom
             if (preview && !fromPreview) return;
             Current = c;
 
-            if (canRoll)   // slides on the desk. Everything that follows the robot (overlays, beam, your distance) comes along
+            if (canRoll && !Suspended)   // slides on the desk. Everything that follows the robot (overlays, beam, your distance) comes along
                 transform.position = _homePos + _homeRot * new Vector3(c.drive_x, 0f, c.drive_z);
 
-            baseLink.localRotation = Quaternion.AngleAxis(baseYawSign * c.base_yaw, _baseUpP) * _baseRest;
+            _baseTarget = Quaternion.AngleAxis(baseYawSign * c.base_yaw, _baseUpP) * _baseRest;
+            _hasTarget = true;
 
-            head.localRotation =
+            _headTarget =
                 Quaternion.AngleAxis(yawSign * c.head_yaw, _yawB) *
                 Quaternion.AngleAxis(pitchSign * c.head_pitch, _pitchB) *
                 Quaternion.AngleAxis(rollSign * c.head_roll, _rollB) *

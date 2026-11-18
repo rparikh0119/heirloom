@@ -7,7 +7,8 @@ Protocol v0, JSON text frames:
     brain -> client   {"type": "capture"}  (take a photo now)  ·  {"type": "project", "name", "image_b64"}
     client -> brain   {"type": "user", "head": [x, y, z]}  (user's head, metres, robot space)
                       {"type": "photo", "image_b64": "..."}  (a JPEG from the camera, after "capture")
-                      {"type": "event", "name": "wave"}    (gestures, voice commands, buttons)
+                      {"type": "event", "name": "wave", "data": {...}}   (gestures, voice commands, buttons)
+                      {"type": "command", "name": "reset"}   (demo controls: see scripts/run.py)
 """
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ class LinkServer:
         self._lock = threading.Lock()
         self._latest: str | None = None
         self._incoming: dict[str, tuple[dict, float]] = {}
-        self._events: deque[str] = deque(maxlen=50)
+        self._events: deque[tuple[str, dict]] = deque(maxlen=50)
         self._server = None
 
     def start(self) -> None:
@@ -80,8 +81,13 @@ class LinkServer:
             item = self._incoming.pop(msg_type, None)
         return item[0] if item else None
 
-    def pop_events(self) -> list[str]:
-        """All event names received since the last call, oldest first."""
+    def pop_events(self) -> list[tuple[str, dict]]:
+        """All events received since the last call, oldest first, each with whatever came with it.
+
+        Nov 15: this used to drop everything but the name, so a body could say "picked_up" but
+        not whether the lift was sudden. Pickup needs that detail, and so will anything else the
+        body knows and the brain cannot work out for itself.
+        """
         with self._lock:
             events = list(self._events)
             self._events.clear()
@@ -114,8 +120,9 @@ class LinkServer:
                 except (ValueError, AttributeError):
                     continue
                 if msg_type == "event" and msg.get("name"):
+                    detail = msg.get("data")
                     with self._lock:
-                        self._events.append(msg["name"])
+                        self._events.append((msg["name"], detail if isinstance(detail, dict) else {}))
                 elif msg_type:
                     with self._lock:
                         self._incoming[msg_type] = (msg, time.monotonic())

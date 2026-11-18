@@ -1,0 +1,7 @@
+{
+  "note": "Being held. It stops bracing, turns to the person holding it and purrs. The heartbeat quickening is pulse.py doing its own job on the event.",
+  "when": "held",
+  "motion": "listen",
+  "sound": "content",
+  "ignored_while": ["sleep", "recording", "recounting"]
+}

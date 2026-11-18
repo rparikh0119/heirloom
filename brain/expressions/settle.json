@@ -1,0 +1,12 @@
+{
+  "note": "Back on a surface: a short shake, the way an animal resets after being carried, then still.",
+  "keys": [
+    {"t": 0.0,  "ch": {}},
+    {"t": 0.12, "ch": {"head_roll": 11, "head_yaw": -5}},
+    {"t": 0.24, "ch": {"head_roll": -10, "head_yaw": 5}},
+    {"t": 0.36, "ch": {"head_roll": 7, "head_yaw": -3}},
+    {"t": 0.48, "ch": {"head_roll": -4, "head_yaw": 2}},
+    {"t": 0.7,  "ch": {"head_pitch": 3}},
+    {"t": 1.0,  "ch": {}}
+  ]
+}

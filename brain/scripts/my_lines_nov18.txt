@@ -1,0 +1,25 @@
+# Demo video script lines, Nov 18. Exact-phrase layer already checked against intents.py.
+#   python scripts\meaning_check.py --file scripts\my_lines_nov18.txt
+# Format:  sentence | what it should mean   ("huh" = it should ask, not guess)
+
+good night | sleep
+good morning | wake
+hi patina | wave
+good job | good
+not now, I'm working | not_now
+give me a minute | not_now
+shh, be quiet | shh
+come here | curious
+I'm sorry, Patina | sorry
+I love you | heart
+hi | wave
+record this | record
+play the recording about chai | play_memory
+take a picture of my mug, my mom gave it to me | take_photo
+show me a picture of my mug | show_memory
+show me a memory | show_memory
+what do you know about me | what_you_know
+time for bed | sleep
+
+# the teaching word: must come back as huh, ideally under 0.40 toward every command
+zoop zoop | huh

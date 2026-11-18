@@ -39,6 +39,9 @@ namespace Heirloom
         /// <summary>The brain wants a photo projected (name, texture), or the projector off (null, null).</summary>
         public event Action<string, Texture2D> Projected;
 
+        /// <summary>A sound the brain just played, by name ("hello", "happy", "echo", "m:..."). PromptCard uses it to tick suggestions off.</summary>
+        public event Action<string> SoundPlayed;
+
         /// <summary>The brain wants a photo taken now (PhotoCapture answers with a "photo" message).</summary>
         public event Action CaptureRequested;
 
@@ -71,6 +74,8 @@ namespace Heirloom
             public bool learn_explore;    // it just tried something it isn't sure about
             public string learn_chirp;    // "family chirp drifted: +0.4% pitch, ..." or empty
             public string habits_line;    // "quicker, bigger · L1 40%": how it has picked up its keepers' way of moving
+            public string hint;           // a line for someone who seems stuck (brain.hint), empty when they're fine
+            public string recount_line;   // the recount beat showing now, during "what do you know about me"
         }
 
         [Serializable]
@@ -102,6 +107,23 @@ namespace Heirloom
         public void SendEvent(string eventName)
         {
             _outbox.Enqueue(JsonUtility.ToJson(new EventMessage { name = eventName }));
+        }
+
+        /// <summary>An event with detail the brain can't work out itself, e.g. ("picked_up", "{\"fast\":true}").
+        /// dataJson must be a JSON object. JsonUtility can't write one, so it goes in as written.</summary>
+        public void SendEvent(string eventName, string dataJson)
+        {
+            _outbox.Enqueue("{\"type\":\"event\",\"name\":\"" + eventName + "\",\"data\":" + dataJson + "}");
+            Debug.Log($"[Heirloom] Sent event: {eventName} {dataJson}");
+        }
+
+        /// <summary>Demo control: "reset" (next person), "blank", or "load" with which = "guest_2". Handled by run.py.</summary>
+        public void SendCommand(string commandName, string which = null)
+        {
+            var json = "{\"type\":\"command\",\"name\":\"" + commandName + "\"" +
+                       (string.IsNullOrEmpty(which) ? "" : ",\"which\":\"" + which + "\"") + "}";
+            _outbox.Enqueue(json);
+            Debug.Log($"[Heirloom] Sent command: {json}");
         }
 
         /// <summary>Send any JSON message to the brain (used by HandStream). Dropped while disconnected.</summary>
@@ -201,7 +223,7 @@ namespace Heirloom
                         UserDistance = msg.user_distance;
                         if (msg.wear != null && msg.wear.dials != null) BrainWear = msg.wear;
                         break;
-                    case "sound": PlaySound(msg.wav_b64); break;
+                    case "sound": PlaySound(msg.wav_b64); SoundPlayed?.Invoke(msg.name ?? ""); break;
                     case "project": Project(msg.name, msg.image_b64); break;
                     case "capture": CaptureRequested?.Invoke(); break;
                 }

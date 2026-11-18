@@ -117,6 +117,7 @@ class WhisperListener:
         self._model = None
         self.segmenter = Segmenter()
         self._armed_until = 0.0         # recording a voice memory until this time (or the next sentence)
+        self.deaf_until = 0.0           # Nov 18: ignore the mic while Patina's own sound is playing (run.py sets it)
 
     # ---------- public ----------
     def start(self) -> "WhisperListener":
@@ -164,6 +165,8 @@ class WhisperListener:
                 frame = self._audio.get(timeout=0.5)
             except queue.Empty:
                 continue
+            if time.monotonic() < self.deaf_until and not self.recording:
+                continue                       # her own chirp coming back through the mic, not you
             if self._armed_until and time.monotonic() > self._armed_until and not self.segmenter.talking:
                 print("[voice] nothing to record, stopped waiting")
                 self._disarm()
@@ -221,9 +224,9 @@ class WhisperListener:
         if not sure:
             print(f"[voice] heard \"{text}\" -> ignored (not confident, probably noise)  [{took:.2f} s]")
             return
-        self._heard(text, took)
+        self._heard(text, took, clip)
 
-    def _heard(self, text: str, took: float = 0.0) -> None:
+    def _heard(self, text: str, took: float = 0.0, clip: "np.ndarray | None" = None) -> None:
         self.last_heard = text
         woke, event = match(text, loose=True)
         open_window = self.listening or self.addressed or not self.require_wake_word
@@ -241,7 +244,9 @@ class WhisperListener:
         elif event:
             tag = f"ignored (would be {event}, but you're too far away. Say its name or come closer)"
         elif (open_window or woke) and 0 < len(normalize(text).split()) <= UNDERSTAND_MAX_WORDS:
-            self._emit("unknown", text)                    # the brain tries learned words and meaning, or asks "huh?"
+            # The clip goes with it. If the brain can't place the words, it echoes their
+            # tune back as a question instead of playing the same canned "huh?" (D73).
+            self._emit("unknown", text, audio=clip, sr=SAMPLE_RATE)
             tag = "no exact words, asking the brain"
         else:
             tag = "ignored (very long, probably not talking to it)"

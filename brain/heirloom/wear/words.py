@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from ..perception.addressee import addressed, commands
 from ..perception.intents import normalize
 from .base import Wear
 
@@ -33,6 +34,8 @@ class WordsWear(Wear):
         self._pending: tuple[str, float] | None = None
         self.known: dict[str, str] = {}
         self.just_learned: tuple[str, str] | None = None
+        self.overheard: list[tuple[str, str]] = []   # (phrase, why) it refused to learn
+        self.unsure: list[str] = []                  # no clear cue: what the echo should ask about
 
     def attach(self, cartridge, brain) -> None:
         super().attach(cartridge, brain)
@@ -43,7 +46,23 @@ class WordsWear(Wear):
         if event.name == "unknown":
             phrase = normalize(event.data.get("said", ""))
             n = len(phrase.split())
-            self._pending = (phrase, t) if 0 < n <= MAX_WORDS else None
+            if not 0 < n <= MAX_WORDS:
+                self._pending = None
+                return False
+            # Nov 12: five cartridges were poisoned by speech that was never aimed
+            # at Patina. "can i pet it" is one human asking another. Block only what
+            # is clearly overheard, because a pet name ("who's my little bean") has
+            # no second person and no imperative either, and that is the whole point
+            # of learning words. Anything uncertain is remembered as a question for
+            # the echo to ask, not thrown away.
+            said_to_it = addressed(phrase, commands())
+            if said_to_it.overheard:
+                self._pending = None
+                self.overheard.append((phrase, said_to_it.reason))
+                return False
+            if said_to_it.worth_asking:
+                self.unsure.append(phrase)
+            self._pending = (phrase, t)
             return False
         if self._pending and event.name in LEARNABLE and not event.data.get("understood"):
             phrase, when = self._pending

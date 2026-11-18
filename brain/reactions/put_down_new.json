@@ -1,0 +1,7 @@
+{
+  "note": "Put down somewhere it has not been: it looks the place over before settling. Unity sends put_down with data.same_spot false.",
+  "when": "put_down_new",
+  "motion": "survey",
+  "sound": "curious",
+  "ignored_while": ["sleep", "recording", "recounting"]
+}

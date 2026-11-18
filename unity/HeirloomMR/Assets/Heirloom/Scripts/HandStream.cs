@@ -94,7 +94,7 @@ namespace Heirloom
                 buf[i * 3] = robot.x;
                 buf[i * 3 + 1] = robot.y;
                 buf[i * 3 + 2] = robot.z;
-                if (showJoints) Dot(dotOffset + i, ok, world);
+                if (showJoints || _dots != null) Dot(dotOffset + i, ok && showJoints, world);   // turned off: hide the ones already made
             }
             return tracked;
         }

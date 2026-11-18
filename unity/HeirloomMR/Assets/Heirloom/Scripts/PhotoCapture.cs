@@ -30,7 +30,8 @@ namespace Heirloom
         {
             if (_cam == null || !_cam.IsPlaying)
             {
-                Debug.LogWarning("[Heirloom] Asked for a photo, but the camera isn't running. Is 'Passthrough Camera API permissions' on in the Link app?");
+                if (_cam != null) { _cam.enabled = false; _cam.enabled = true; }   // kick the camera to start again (Nov 18)
+                Debug.LogWarning("[Heirloom] Camera wasn't running, restarted it. Ask for the photo again.");
                 return;
             }
             var size = _cam.CurrentResolution;
