@@ -1,0 +1,7 @@
+{
+  "note": "Picked up gently, so it is curious rather than alarmed.",
+  "when": "picked_up_slow",
+  "motion": "curious",
+  "sound": "curious",
+  "ignored_while": ["sleep", "recording", "recounting"]
+}

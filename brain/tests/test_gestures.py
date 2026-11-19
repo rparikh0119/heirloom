@@ -155,6 +155,36 @@ def test_heart():
     assert run(msg(right=h["right"], left=h["left"]), secs=3) == ["heart"]
 
 
+def clasped_hands():
+    """Hands folded in your lap the way anyone sits still: fingers interlaced, thumbs together.
+
+    Nov 15 regression. This pose used to read as a heart, because the old check only asked that
+    the index tips and thumb tips meet with the wrists apart, which folded hands do. At priority
+    20 the heart suppresses every one-hand gesture while it is held, so a tester sitting with
+    their hands folded was running a droid that read them as adoring and ignored everything else.
+    """
+    hands = {}
+    for side, sx in (("left", 1), ("right", -1)):
+        j = make_hand(side, wrist=(sx * 0.07, -0.06, 0.33), up=(-sx, 0.4, 0), normal=(-sx, 0, 0),
+                      extended=("index", "middle", "ring", "little"), thumb_dir=(-sx, 0.3, 0))
+        j[10] = (0.0, 0.0, 0.33)      # fingertips meet, laced through each other
+        j[5] = (0.0, -0.04, 0.33)     # thumbs resting together below
+        hands[side] = j
+    return hands
+
+
+def test_folded_hands_are_not_a_heart():
+    h = clasped_hands()
+    assert "heart" not in run(msg(right=h["right"], left=h["left"]), secs=3)
+
+
+def test_folded_hands_do_not_block_everything_else():
+    """The real cost of the false heart: it outranks and silences the one-hand gestures."""
+    h = clasped_hands()
+    out = run(msg(right=h["right"], left=h["left"]), secs=3)
+    assert "heart" not in out, out
+
+
 def frame_hands(diagonal=True, apart=0.15):
     """A photographer's frame: both hands in an L. Diagonal = one index up, the other down."""
     # person's left hand is on the robot's +x side
@@ -199,3 +229,56 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("ok", name)
+
+
+def heart_hands_at(tilt_deg):
+    """The same heart, with the palms rotated toward each other by tilt_deg.
+
+    Nov 17 regression. heart_hands() above builds the pose with both palms flat at the robot,
+    which nobody does. The Nov 15 fix asked for palms facing the robot and passed against that
+    fixture while failing on a real person, because a real heart turns the palms toward each
+    other. This covers the whole range so that can't happen again.
+    """
+    hands = {}
+    a = math.radians(tilt_deg)
+    for side, sx in (("left", 1), ("right", -1)):
+        n = (-sx * math.sin(a), 0.0, -math.cos(a))
+        j = make_hand(side, wrist=(sx * 0.09, -0.02, 0.35), up=(-sx, 1, 0), normal=n,
+                      extended=(), thumb_dir=(-sx, -1, 0))
+        j[10] = (0.0, 0.08, 0.35)
+        j[5] = (0.0, -0.06, 0.35)
+        hands[side] = j
+    return hands
+
+
+def test_heart_at_any_palm_angle():
+    for tilt in (0, 30, 60, 90, 120, 150, 180):
+        h = heart_hands_at(tilt)
+        assert run(msg(right=h["right"], left=h["left"]), secs=3) == ["heart"], tilt
+
+
+def finger_heart_hand(side="right"):
+    """The one-hand finger heart: thumb crossed over a bent index, other fingers closed."""
+    j = make_hand(side, extended=(), thumb_dir=(0, 1, 0))
+    u, n = np.array([0, 1, 0.0]), np.array([0, 0, -1.0])
+    base = j[7].copy()
+    j[8] = base + u * 0.025
+    j[9] = base + u * 0.045 + n * 0.017
+    j[10] = base + u * 0.055 + n * 0.042
+    j[5] = j[10] + np.array([0.0, 0.004, -0.010])      # thumb tip crossing just past the index
+    j[4] = j[5] - np.array([0.0, 0.022, 0.004])
+    j[3] = j[4] - np.array([0.0, 0.022, 0.004])
+    return j
+
+
+def test_finger_heart_is_also_love():
+    for side in ("right", "left"):
+        h = finger_heart_hand(side)
+        assert run(msg(**{side: h}), secs=2) == ["heart"], side
+
+
+def test_fist_is_not_a_finger_heart():
+    """A closed fist curls the index too, and the thumb lying across it must not count."""
+    j = make_hand(extended=(), thumb_dir=(0, 1, 0))
+    j[5] = j[10] + np.array([0.0, 0.005, -0.008])      # thumb tip resting on the index tip
+    assert "heart" not in run(msg(j), secs=2)

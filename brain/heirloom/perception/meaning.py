@@ -17,11 +17,19 @@ import numpy as np
 from .intents import EXTRA, INTENTS, NEGATIONS, NEGATIVE_EVENTS, normalize
 
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-ACCEPT = 0.50       # how close (cosine, 0..1) a sentence must be to a command's examples.
+ACCEPT = 0.60       # how close (cosine, 0..1) a sentence must be to a command's examples.
+                    # Nov 18: 0.50 -> 0.60. "My favorite color" scored 0.58 and became a heart. Below
+                    # this she asks (the echo) instead of guessing. Rephrasing still teaches her.
                     # Oct 25 check on Riya's PC: "give me a minute" scored 0.53, things it should NOT
                     # understand topped out at 0.40, so 0.50 sits between them
 MARGIN = 0.05       # and how much closer than the second-best command
-NOT_BY_MEANING = {"record"}   # needs the listener to arm the mic, so only the exact words start it
+NOT_BY_MEANING = {"record",   # needs the listener to arm the mic, so only the exact words start it
+                  "next_photo", "prev_photo"}   # Nov 18: only mean anything while photos are up, never guessed
+# Nov 18: exact words only. As meaning examples, "flip through" pulled "do a flip" into the photos
+EXACT_ONLY_PHRASES = {"flip through", "go through", "show me all", "show me something"}
+# Nov 18: she only guesses "show me photos" when the sentence is actually about seeing or remembering
+NEEDS_A_WORD = {"show_memory": {"show", "see", "look", "remember", "memory", "memories", "picture", "pictures",
+                                "photo", "photos", "pic", "pics", "album", "recall", "took"}}
 
 
 class Meaning:
@@ -33,7 +41,8 @@ class Meaning:
             for event, phrases in table.items():
                 if event in NOT_BY_MEANING:
                     continue
-                self.examples += [(event, p) for p in phrases if len(p.split()) >= 1]
+                self.examples += [(event, p) for p in phrases
+                                  if len(p.split()) >= 1 and p not in EXACT_ONLY_PHRASES]
         self._vectors = self._unit(self._embed([p for _, p in self.examples]))
         self._extra: list[tuple[str, str]] = []
         self._extra_vectors = np.zeros((0, self._vectors.shape[1]))
@@ -66,6 +75,8 @@ class Meaning:
         if s1 >= ACCEPT and s1 - s2 >= MARGIN:
             if event not in NEGATIVE_EVENTS and NEGATIONS & set(normalize(text).split()):
                 return None, s1          # these models miss "not": "I don't love you" scores as love. Ask instead
+            if event in NEEDS_A_WORD and not NEEDS_A_WORD[event] & set(normalize(text).split()):
+                return None, s1          # "do a flip" is not a request for photos. Ask instead
             return event, s1
         return None, s1
 

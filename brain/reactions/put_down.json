@@ -1,0 +1,7 @@
+{
+  "note": "Back where it was: a shake, then still.",
+  "when": "put_down",
+  "motion": "settle",
+  "sound": "saved",
+  "ignored_while": ["sleep", "recording", "recounting"]
+}

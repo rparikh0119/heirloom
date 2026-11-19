@@ -1,0 +1,7 @@
+{
+  "note": "'What do you know about me?' It looks at you and recounts what is actually in the cartridge (recount.py). A fresh droid admits it has nothing. The beats carry their own sounds, so this reaction adds none.",
+  "when": "what_you_know",
+  "motion": "curious",
+  "sound": "",
+  "ignored_while": ["sleep", "sulk", "recording", "showing", "replaying", "shooting", "recounting"]
+}

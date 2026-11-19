@@ -33,8 +33,9 @@ In the Unity Editor, number keys (Game view focused) send events:
     7 offended   8 scold ("no")   9 sorry   0 heart
 """
 import argparse
+import shutil
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from heirloom.body import make_body
 from heirloom.brain import HeirloomBrain
@@ -120,12 +121,57 @@ def main() -> None:
 
     link = LinkServer.get(port=args.port)
     with make_body(args.body) as body:
+        # Nov 18: with the headset's speaker and mic, Patina heard her own chirps (and played-back
+        # memories) and answered them, over and over. While she is making a sound, the mic is ignored.
+        if voice is not None and hasattr(voice, "deaf_until"):
+            import io
+            import wave
+            from heirloom.sound import render as _render, to_wav_bytes as _to_wav
+
+            def _deafen(wav: bytes) -> None:
+                try:
+                    with wave.open(io.BytesIO(wav)) as w:
+                        secs = w.getnframes() / float(w.getframerate())
+                except Exception:
+                    secs = 1.5
+                voice.deaf_until = max(voice.deaf_until, time.monotonic() + secs + 0.4)
+
+            _play_sound, _play_clip = body.play_sound, body.play_clip
+
+            def _sound_deaf(name):
+                try:
+                    _deafen(_to_wav(_render(name)))
+                except Exception:
+                    voice.deaf_until = max(voice.deaf_until, time.monotonic() + 1.5)
+                _play_sound(name)
+
+            def _clip_deaf(wav):
+                _deafen(wav)
+                _play_clip(wav)
+
+            body.play_sound, body.play_clip = _sound_deaf, _clip_deaf
         print("Waiting for Unity to connect (press Play)...")
         link.wait_for_client()
         ignores = set() if args.learn_from_keys else {"unity"}
-        brain = HeirloomBrain(play_sound=body.play_sound, show_photo=body.show_photo, play_clip=body.play_clip,
+
+        def build(cart, label=None):
+            """A brain on this cartridge. Called again to swap one in without restarting.
+
+            Nov 15: on Thursday several people try it one after another, and between them nobody
+            is going to walk to a laptop and retype a command. Everything that defines who the
+            droid is lives in the cartridge, so a swap is a new brain on the same body, which is
+            the same claim the project makes out loud.
+            """
+            b = HeirloomBrain(play_sound=body.play_sound, show_photo=body.show_photo, play_clip=body.play_clip,
                               take_photo=body.take_photo, meaning=meaning,
-                              cartridge=cartridge, wear_ignores=ignores, learn=args.learn and cartridge is not None)
+                              cartridge=cart, wear_ignores=ignores, learn=args.learn and cart is not None)
+            b.label = label or args.name or (_label_from(str(cart.folder)) if cart else "NO CARTRIDGE")
+            if offset is not None:
+                b.demo_clock = True
+                b.now = datetime.now() + offset
+            return b
+
+        brain = build(cartridge)
         if args.learn:
             print("[learn] on: learns which move lands, logged to <cartridge>/logs/decisions.jsonl" if cartridge
                   else "[learn] off: --learn needs a --cartridge to keep what it learns")
@@ -154,6 +200,57 @@ def main() -> None:
         print(f"[health] {len(brain.health())} modules checked, " + (f"{len(problems)} problem(s):" if problems else "all ok"))
         for name, msg in problems:
             print(f"  ! {name}: {msg}")
+        # Count on from the guests already on disk. Nov 16: this started at 0 every launch, and reset
+        # deletes the folder it is about to make, so a brain restart mid-demo would have wiped guest_1.
+        from pathlib import Path as _P
+        _root = _P(args.cartridge).parent if args.cartridge else _P("cartridges/demo_live")
+        _seen = [int(p.name[6:]) for p in _root.glob("guest_*") if p.name[6:].isdigit()] if _root.exists() else []
+        guests = [max(_seen, default=0)]
+        if _seen:
+            print(f"[demo] {len(_seen)} guest cartridge(s) already here, next person is guest {guests[0] + 1}")
+        swapped = [None]            # a line for the overlay after a swap
+
+        def demo_command(cmd):
+            """Unity asks for a cartridge change. Nothing here touches the terminal.
+
+                {"type":"command","name":"reset"}                 the next person, a blank droid
+                {"type":"command","name":"load","which":"guest_2"}  back to someone earlier
+                {"type":"command","name":"blank"}                  a blank one, to prove the body is not the self
+            """
+            nonlocal brain
+            name = (cmd or {}).get("name")
+            root = Path(args.cartridge).parent if args.cartridge else Path("cartridges/demo_live")
+            if name == "reset":
+                guests[0] += 1
+                folder = root / f"guest_{guests[0]}"
+                if folder.exists():
+                    shutil.rmtree(folder)
+                cart = Cartridge.create(folder, on=date.today())
+                cart.seat(args.body)
+                brain = build(cart, label=f"GUEST {guests[0]}")
+                swapped[0] = f"blank droid, guest {guests[0]}"
+            elif name == "blank":
+                folder = root / "blank_proof"
+                if folder.exists():
+                    shutil.rmtree(folder)
+                cart = Cartridge.create(folder, on=date.today())
+                cart.seat(args.body)
+                brain = build(cart, label="BLANK")
+                swapped[0] = "a blank cartridge in the same body"
+            elif name == "load" and cmd.get("which"):
+                folder = root / str(cmd["which"]).replace("..", "")
+                if not folder.exists():
+                    print(f"[demo] no cartridge at {folder}")
+                    return
+                cart = Cartridge.open(folder)
+                cart.seat(args.body)
+                brain = build(cart, label=folder.name.upper())
+                swapped[0] = f"{folder.name}, as it was left"
+            else:
+                print(f"[demo] don't know the command {name!r}")
+                return
+            print(f"[demo] {swapped[0]}  ({brain.label})")
+
         gestures = GestureDetector(debug=args.gesture_debug)
         last_mode, last, last_moment, last_hands = None, time.perf_counter(), None, None
         wear, next_wear = brain.wear_state(), 0.0
@@ -166,7 +263,11 @@ def main() -> None:
                     brain.now = datetime.now() + offset     # the demo clock keeps ticking at real speed
 
                 # Every sense feeds the same stream. The source is kept so the brain knows how it heard.
-                events = [as_event(e, "unity") for e in link.pop_events()]
+                command = link.take("command")
+                if command:
+                    demo_command(command)
+                    wear, next_wear = brain.wear_state(), 0.0
+                events = [Event(n, source="unity", data=d) for n, d in link.pop_events()]
                 photo = link.take("photo")
                 if photo and photo.get("image_b64"):           # the camera answered a "take a picture"
                     import base64

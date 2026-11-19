@@ -11,12 +11,37 @@ import wave
 
 import numpy as np
 
+from . import mechanism
+
 SR = 22050  # samples per second
+
+# What a note is made of. "sine" is the original oscillator; "mechanism" builds each note as a
+# small machine with partials, flutter, bearing noise, a housing and a contact click
+# (sound/mechanism.py). Everything above this layer is untouched: the chirp recipes below, the
+# genomes bred from them in genome.py, and the echo all keep working on notes either way.
+# set_voice("sine") puts the original oscillator back, and nothing else has to change.
+VOICE = "mechanism"
+
+
+def set_voice(name: str) -> None:
+    """Switch what every chirp in the droid is made of.
+
+    'mechanism' is the default as of Nov 15. set_voice("sine") puts the original oscillator back
+    and nothing else has to change, because both make notes and everything above this makes
+    chirps out of notes.
+    """
+    global VOICE
+    if name not in ("sine", "mechanism"):
+        raise ValueError(f"unknown voice {name!r}")
+    VOICE = name
 
 
 def tone(f0: float, f1: float, dur: float, shape: str = "sine", wobble: float = 0.0,
          wobble_hz: float = 0.0, amp: float = 0.5) -> np.ndarray:
     """One note gliding from f0 to f1 Hz over dur seconds."""
+    if VOICE == "mechanism":
+        return mechanism.note(f0, f1, dur, SR, wobble=wobble, wobble_hz=wobble_hz, amp=amp,
+                              buzz=shape == "square")
     n = max(1, int(SR * dur))
     t = np.arange(n) / SR
     freq = np.geomspace(f0, f1, n)

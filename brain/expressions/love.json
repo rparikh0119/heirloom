@@ -1,5 +1,5 @@
 {
-  "note": "A heart: shy head tilt side to side, light beats twice like a heartbeat.",
+  "note": "A heart: shy head tilt side to side, antennas alternating. Nov 15: the light used to be keyframed into a double heartbeat here, which overwrote the real one. pulse.py owns that channel and already quickens on the event, so what you see now is its actual heart going faster rather than a performance of one. It may express state, it may never claim a feeling.",
   "keys": [
     {
       "t": 0.0,
@@ -12,8 +12,7 @@
         "head_pitch": 5,
         "antenna_left": 25,
         "antenna_right": 25,
-        "iris": 0.35,
-        "light": 0.5
+        "iris": 0.35
       }
     },
     {
@@ -23,8 +22,7 @@
         "head_pitch": 5,
         "antenna_left": 30,
         "antenna_right": 20,
-        "iris": 0.35,
-        "light": 0.1
+        "iris": 0.35
       }
     },
     {
@@ -34,8 +32,7 @@
         "head_pitch": 5,
         "antenna_left": 25,
         "antenna_right": 25,
-        "iris": 0.35,
-        "light": 0.45
+        "iris": 0.35
       }
     },
     {
@@ -45,8 +42,7 @@
         "head_pitch": 4,
         "antenna_left": 20,
         "antenna_right": 30,
-        "iris": 0.35,
-        "light": 0.1
+        "iris": 0.35
       }
     },
     {
@@ -56,8 +52,7 @@
         "head_pitch": 4,
         "antenna_left": 30,
         "antenna_right": 20,
-        "iris": 0.35,
-        "light": 0.5
+        "iris": 0.35
       }
     },
     {
@@ -67,8 +62,7 @@
         "head_pitch": 4,
         "antenna_left": 25,
         "antenna_right": 25,
-        "iris": 0.35,
-        "light": 0.1
+        "iris": 0.35
       }
     },
     {
@@ -78,8 +72,7 @@
         "head_pitch": 4,
         "antenna_left": 25,
         "antenna_right": 25,
-        "iris": 0.35,
-        "light": 0.45
+        "iris": 0.35
       }
     },
     {
@@ -89,8 +82,7 @@
         "head_pitch": 2,
         "antenna_left": 15,
         "antenna_right": 15,
-        "iris": 0.2,
-        "light": 0.1
+        "iris": 0.2
       }
     },
     {

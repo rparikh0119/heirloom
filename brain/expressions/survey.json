@@ -1,0 +1,12 @@
+{
+  "note": "Put down somewhere new: it looks the place over, left then right, before settling. Pure character and it costs nothing, because the droid already knows whether the spot changed.",
+  "keys": [
+    {"t": 0.0,  "ch": {}},
+    {"t": 0.4,  "ch": {"head_yaw": -30, "iris": 0.14}},
+    {"t": 0.9,  "ch": {"head_yaw": -32, "iris": 0.16, "antenna_left": 8}},
+    {"t": 1.5,  "ch": {"head_yaw": 28, "iris": 0.16, "antenna_right": 8}},
+    {"t": 2.0,  "ch": {"head_yaw": 30, "iris": 0.14}},
+    {"t": 2.5,  "ch": {"head_pitch": 4, "iris": 0.05}},
+    {"t": 2.9,  "ch": {}}
+  ]
+}

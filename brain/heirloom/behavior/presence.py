@@ -24,7 +24,7 @@ class PresenceConfig:
     base_share: float = 0.6        # how much of a big turn the base takes over
     base_kicks_in: float = 25.0    # degrees off-centre before the base starts helping
     breath_period: float = 4.0
-    attend_ease: float = 0.25      # seconds. Lower = snappier head
+    attend_ease: float = 0.8       # seconds. Lower = snappier head (Nov 18: 0.25 read as jittery in the headset)
     idle_ease: float = 0.7
     base_ease: float = 1.5
     glance_gap: float = 1.0        # multiplies the wait between glances (character: curiosity)

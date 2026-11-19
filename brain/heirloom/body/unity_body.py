@@ -27,6 +27,17 @@ def _small_jpeg(path, longest: int = 1024) -> bytes:
     with Image.open(path) as im:
         im = ImageOps.exif_transpose(im).convert("RGB")      # phone photos store rotation separately
         im.thumbnail((longest, longest))
+        try:                                                  # Nov 18: the date, burned into the corner
+            from ..journal import stamp_of
+            from .cards import date_stamp
+            import json
+            try:
+                note = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                note = {}
+            im = date_stamp(im, stamp_of(path, note))
+        except Exception as err:                               # a stamp must never stop a memory showing
+            print(f"[journal] no date stamp: {err}")
         out = io.BytesIO()
         im.save(out, "JPEG", quality=85)
         return out.getvalue()

@@ -1,0 +1,7 @@
+{
+  "note": "Lifted off the desk quickly. Startle. Unity sends picked_up with data.fast true when the grab is sudden; the brain splits it to picked_up_slow when it isn't. On the copper droid this is the LSM6DSOX reading the same lift for real, which is the line worth saying out loud in the demo.",
+  "when": "picked_up",
+  "motion": "startle",
+  "sound": "wake",
+  "ignored_while": ["sleep", "recording", "recounting"]
+}

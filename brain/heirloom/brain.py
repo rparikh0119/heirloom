@@ -20,18 +20,26 @@ from .behavior.rolling import Roller
 from .body.base import Pose
 from .character import load_character
 from .events import Event, as_event
-from .journal import Journal
+from .journal import Journal, date_wanted, stamp_of
+from .recount import how_long, what_it_knows
+from .behavior.wants import Wants, World
+from .perception.addressee import addressed, commands
+from .sound import echo as echo_sound
 from .learning import DecisionLog, RewardInterpreter
 from .perception.intents import normalize
 from .modes import load_modes
 from .reactions import choose, load_reactions
+from .sound import genome
 from .sound.chirps import CHIRPS, to_wav_bytes
 from .sound.tape import framed, tape
 from .wear import load_wear
 
 AWAKE = "awake"
-HUH_COOLDOWN = 8.0         # seconds between "huh?"s
-HUH_MAX_WORDS = 8          # it only asks "huh?" about short things. Longer ones it understands or lets go
+HUH_COOLDOWN = 4.0         # seconds between "huh?"s (Nov 18: 8 -> 4, every try at talking gets an answer)
+CAPTION_SHOW = 3.5         # Nov 18: seconds the overlay shows what she heard and what she made of it
+BROWSE_HOLD = 25.0         # Nov 18: seconds each photo stays up while you flip through them
+BROWSE_WORDS = ("flip", "through", "all ", "every", "pictures", "photos", "pics", "took")
+HUH_MAX_WORDS = 14         # it only asks "huh?" about short things. Longer ones it understands or lets go (Nov 18: 8 -> 14)
 REFLEXES = {"hearing"}     # the moment you start talking (whisper_voice), before it knows what you said
 
 # Nov 4, from the dead-end audit: a new person shouldn't hit silence that reads as "broken".
@@ -40,7 +48,9 @@ NO_STIR = {"unknown", "listen", "hearing", "close", "photo_taken", "recorded", "
 CLOSE_M = 0.30             # leaning in closer than this (metres, head to head) gets a bashful tilt
 CLOSE_RESET = 0.42         # it has to sit back past this before leaning in counts again
 CLOSE_COOLDOWN = 12.0      # seconds between bashful tilts
-HINT_AFTER = 20.0          # seconds of nothing it understood, with someone in front of it, before the overlay offers a hint
+# Nov 15: this used to be 20 s, which meant the overlay told YOU what to do before Patina ever
+# did anything about it. The droid gets first crack at its own dead air now (behavior/wants.py).
+HINT_AFTER = 35.0          # seconds of nothing it understood, with someone in front of it, before the overlay offers a hint
 HINT_STATE_AFTER = 5.0     # asleep or sulking: offer the way out sooner
 HINTS = {"stuck": "try waving, a thumbs up, or reaching out to pet it",
          "sleep": "it's asleep. wave, say hi, or pet it to wake it",
@@ -80,6 +90,7 @@ class HeirloomBrain:
         self.moment = None                                   # the moment happening right now (moments wear sets it)
         self.moments = {}                                    # every moment it knows, all layers (moments wear fills it)
         self.shyness = 0.0                                   # set by wear after time apart (Rule 5). 0 = normal
+        self._shy_seen = 0.0                                 # the shyness presence was last built from
         self.habit_idle = 1.0                                # habits wear: >1 a calmer keeper, it glances around less
         self.label = ""                                      # a name for this droid on the overlay, e.g. "FRESH"
         self.show_photo = show_photo or (lambda path: None)
@@ -123,6 +134,19 @@ class HeirloomBrain:
         self.rewards = RewardInterpreter()
         self.decisions = DecisionLog.for_cartridge(cartridge) if self.learner else DecisionLog(None)
         self._decided: dict[str, dict] = {}                  # recent decisions by id, to learn from
+        self._heard: tuple[str, float] = ("", -999.0)        # the last words heard, and when
+        self._echo: str | None = None                        # this turn's echo chirp, if it made one
+        self.wants = Wants()                                 # what it does when nobody asked it to
+        self._open: list[tuple[str, list]] = []              # phrases it couldn't place, kept to ask about
+        self._beats: list = []                               # the recount, once it has been asked
+        self._beat_at = 0.0                                  # when the current beat started
+        self.recount_line = ""                               # the beat showing now, for the overlay
+        self._world: tuple[float, int, bool] = (-1e9, 0, False)   # journal check, cached: it runs 30x a second
+        self._show_asked: str = ""                           # what was asked for, for the next memory shown
+        self._album: list = []                               # Nov 18: photos being flipped through, oldest first
+        self._album_i = 0                                    # which one is up
+        self._caption: tuple[str, float] = ("", -1.0)        # Nov 18: what she heard, shown on the overlay
+        self._card_up = False                                # a voice memory's date card is projected
         self._n_decisions = 0
         self._last_cold = -1e9
         self._last_stir = -1e9                               # asleep: when it last stirred (Nov 4)
@@ -140,6 +164,7 @@ class HeirloomBrain:
         """Push the current dials into the parts that use them. Modes read them live."""
         c = self.character
         self.presence.cfg.notice_distance = c.notice_distance_when_shy(self.shyness)
+        self._shy_seen = self.shyness
         self.presence.cfg.glance_gap = c.glance_gap * self.habit_idle
         self.expr.scale = c.motion_scale
 
@@ -147,6 +172,27 @@ class HeirloomBrain:
     def handle(self, event: "Event | str") -> str | None:
         """React to one event. Returns the reaction file used, or None if it was ignored."""
         e = as_event(event)
+        # Being picked up is one event from the body with a detail attached, and two different
+        # things to feel about it. Splitting it here keeps the choice in the reaction files, where
+        # the rest of its character already lives, instead of adding a branch to the brain.
+        if e.name == "picked_up" and not e.data.get("fast", True):
+            e = Event("picked_up_slow", source=e.source, strength=e.strength, data=e.data)
+        elif e.name == "put_down" and not e.data.get("same_spot", True):
+            e = Event("put_down_new", source=e.source, strength=e.strength, data=e.data)
+        self._echo = None
+        said_now = e.data.get("said", "")
+        if said_now:
+            self._heard = (said_now, self.t)     # the caption for a photo taken in the next moments
+        if said_now and e.source == "voice" and e.name != "hearing":
+            self._caption_for(e.name, said_now)  # Nov 18: the overlay shows what she heard, so the echo reads
+        if e.name == "show_memory":
+            self._show_asked = said_now          # "show me a pic of mom": _sync_projection uses it
+            self._album, self._album_i = self._album_for(said_now), 0
+            if self.mode == "showing":
+                self.showing = None              # a new question while one is up: answer the new one
+        # Nov 18: flipping through photos. "Go back" means home everywhere else, previous here.
+        if e.name in ("next_photo", "prev_photo") or (e.name == "go_home" and self.mode == "showing"):
+            return self._flip(1 if e.name == "next_photo" else -1)
         if e.name in REFLEXES:             # instant, below the level of reactions and wear
             return self._reflex(e.name)
         if e.name == "unknown":            # heard words with no exact match: learned words, then meaning
@@ -164,6 +210,8 @@ class HeirloomBrain:
             return None
         if e.name == "play_memory" and not self._play_memory(e):
             return None
+        if e.name == "what_you_know":
+            self._start_recount()
         if e.name == "not_now" and self.mode == "showing" and self.showing is not None:
             self.journal.retire(self.showing)          # D45: "not now" during a memory retires it for good
             print(f"[journal] retired {self.showing.name}")
@@ -182,11 +230,14 @@ class HeirloomBrain:
             if self.meaning is not None:
                 self.meaning.teach(phrase, meant)
         if e.name == "unknown":
+            if e.source == "voice" and addressed(e.data.get("said", ""), commands()).overheard:
+                return None                                 # Nov 18: talk ABOUT her gets nothing, not even a "huh"
             if len(normalize(e.data.get("said", "")).split()) > HUH_MAX_WORDS:
                 return None                                 # a long sentence it can't place: probably not meant for it
             if self.t - self._last_huh < HUH_COOLDOWN:      # background chatter shouldn't make it ask over and over
                 return None
             self._last_huh = self.t
+            self._echo = self._echo_of(e)
 
         current = self.modes.get(self.mode)
         if current and current.ends_on_any_event and e.name != current.name:
@@ -202,6 +253,7 @@ class HeirloomBrain:
             return None
         if e.source != "presence":
             self._last_understood = self.t
+            self.wants.answered()          # it got an answer, so every want relaxes
 
         if r.mode:
             self._set_mode(r.mode)
@@ -217,6 +269,8 @@ class HeirloomBrain:
                 self._refresh_character()
         if learned_now:
             self._sound("learned")                          # "oh! got it"
+        elif self._echo and e.name == "unknown":
+            self._sound(self._echo)        # no accent: an echo is already in the owner's own voice
         elif r.sound:
             name = self._accent(r.sound, e.name)
             if self.learner is not None and learns and name.startswith("m:"):
@@ -382,13 +436,107 @@ class HeirloomBrain:
                 return event, f"meaning {how_sure:.2f}"
         return None
 
+    CAPTION_WINDOW = 20.0        # seconds: how far back the shutter looks for what you were saying
+
+    def _start_recount(self) -> None:
+        """'What do you know about me?' Everything it says is read back out of the cartridge.
+
+        A fresh droid gets one beat and it is an admission. That is not a fallback, it is the point:
+        the same body with a blank file has nothing to say about you, and four minutes later it does.
+        """
+        pat = next((w for w in self.wear if w.name == "patina"), None)
+        moves = []
+        if pat is not None:
+            uses = pat.uses(self.today)
+            moves = [{"name": m, "uses": uses[m]} for m in sorted(uses, key=lambda m: -uses[m])]
+        words = self.cartridge.read_page(self.cartridge.active.id, "words") if self.cartridge else {}
+        habit = next((w.describe() for w in self.wear if w.name == "habits"), "")
+        self._beats = what_it_knows(words, moves, habit, self.journal.photos(samples=False), self.journal.voices())
+        self._beat_at = self.t
+        self.modes["recounting"].duration = how_long(self._beats)
+        print(f"[recount] {len(self._beats)} things, {how_long(self._beats):.1f}s")
+        self._set_mode("recounting")
+        self._play_beat(self._beats[0])
+
+    def _play_beat(self, beat) -> None:
+        self.recount_line = beat.says
+        if beat.says:
+            print(f"[recount] {beat.says}")
+        if beat.photo is not None:
+            self.show_photo(beat.photo)
+        if beat.voice is not None:
+            samples, sr = self.journal.load_voice(beat.voice)
+            self.play_clip(to_wav_bytes(framed(tape(samples, sr), sr), sr))
+        elif beat.sound:
+            self.play_sound(beat.sound)          # straight past _sound: recounting is a silent mode
+
+    def _run_recount(self) -> None:
+        """Step through the beats while it is recounting, and tidy up when it ends."""
+        if self.mode != "recounting":
+            if self._beats:
+                self._beats, self.recount_line = [], ""
+                self.show_photo(None)
+                # Its own closer counts as something happening, or the agenda would pipe up
+                # seconds after the last beat. That one is supposed to land in silence.
+                self._last_understood = self.t
+                self.wants.answered()
+            return
+        if not self._beats:
+            return
+        if self.t - self._beat_at >= self._beats[0].hold:
+            self._beat_at = self.t
+            self._beats.pop(0)
+            if self._beats:
+                self._play_beat(self._beats[0])
+
+    def _echo_of(self, e: Event) -> str | None:
+        """Ask about what it just heard, in the shape you said it.
+
+        Nov 12: every session ran out after "hi". Patina had fifteen answers and no way to
+        ask anything, so there was nothing to do once you had used them up. An echo is a
+        turn of its own: you said something it can't place, it hands the sentence back as a
+        question, and you rephrase. The rephrasing is what teaches it (words.py), so the
+        learning loop and the conversation turn out to be the same gesture.
+
+        Nothing is echoed back at speech that was not aimed at it. Two people talking over
+        a droid do not want it chirping questions at them.
+        """
+        audio, sr = e.data.get("audio"), e.data.get("sr", 0)
+        if audio is None or not sr:
+            return None                                  # no clip: falls back to the "huh" chirp
+        if addressed(e.data.get("said", ""), commands()).overheard:
+            return None
+        said = e.data.get("said", "")
+        try:
+            g = echo_sound.to_genome(audio, sr)
+        except Exception as err:                         # a bad clip must never take the brain down
+            print(f"[echo] couldn't read that one: {err}")
+            return None
+        if g is None:
+            return None
+        if addressed(said, commands()).worth_asking:     # no clear cue: an open question, worth keeping
+            self._open = ([(said, g)] + self._open)[:4]
+        genome.register("echo", g)
+        # Say so. An echo and the plain "huh?" chirp sound alike to someone who doesn't know
+        # to listen for one, so the only way to tell them apart was to read this code (Nov 17).
+        print(f"[echo] asking back about \"{said}\" in {len(g)} chirp(s)")
+        return "echo"
+
     def _keep_photo(self, e: Event) -> bool:
-        """Save a photo the droid just took into the cartridge journal."""
-        path = self.journal.save_photo(e.data.get("jpeg", b""))
+        """Save a photo the droid just took into the cartridge journal.
+
+        Whatever was being said around the shutter becomes the caption. It is the only
+        thing that will make this picture findable in twenty years, and it costs nothing:
+        the words are already transcribed, on this computer, for the listening it does anyway.
+        """
+        said, when = self._heard
+        caption = said if self.t - when <= self.CAPTION_WINDOW else ""
+        path = self.journal.save_photo(e.data.get("jpeg", b""), said=caption,
+                                       how=e.data.get("how", ""))
         if path is None:
             print("[journal] can't keep a photo without a cartridge (run with --cartridge)")
             return False
-        print(f"[journal] saved photo {path.name}")
+        print(f"[journal] saved photo {path.name}" + (f": \"{caption}\"" if caption else ""))
         return True
 
     def _shooting_cues(self) -> None:
@@ -425,14 +573,91 @@ class HeirloomBrain:
         self.play_clip(to_wav_bytes(clip, sr))
         self.modes["replaying"].duration = len(clip) / sr + 0.5
         print(f"[journal] playing {path.name}")
+        self._date_card(path)
         return True
+
+    def _caption_for(self, event: str, said: str) -> None:
+        """What the floating label shows for a few seconds after you talk (Nov 18).
+
+        The echo is feedback: she hands your sentence back as a question. Heard on its own it can
+        sound like any chirp, so the label says what she caught and what she did with it.
+        """
+        text = said.strip().rstrip(".!?")
+        text = text if len(text) <= 38 else text[:36].rstrip() + "..."
+        if event == "unknown":
+            line = f'"{text}" (not to me)' if addressed(said, commands()).overheard else f'"{text}" ?'
+        else:
+            line = f'"{text}" > {event.replace("_", " ")}'
+        self._caption = (line, self.t + CAPTION_SHOW)
+
+    def _album_for(self, said: str) -> list:
+        """Several photos to flip through, if that is what was asked for (Nov 18). Otherwise [].
+
+        A time ("today", "the last hour") or a plural ("the pictures", "all", "flip through") asks for
+        a set. "Show me a picture of my mug" still asks for one.
+        """
+        q = f" {normalize(said)} "
+        when, _ = date_wanted(said, self._clock_now() or self.today)
+        if when is None and not any(w in q for w in BROWSE_WORDS):
+            return []
+        found = self.journal.find_photos(said, self._clock_now() or self.today)
+        return found if len(found) > 1 else []
+
+    def _flip(self, step: int) -> str | None:
+        """Next or previous photo while one is up. Starts a set from the whole journal if needed."""
+        if self.mode != "showing" or self.showing is None:
+            return None
+        if not self._album:
+            own = self.journal.photos(samples=False)
+            if self.showing not in own or len(own) < 2:
+                return None
+            self._album, self._album_i = own, own.index(self.showing)
+        j = self._album_i + step
+        self.modes["showing"].left = BROWSE_HOLD
+        self._last_understood = self.t
+        if not 0 <= j < len(self._album):
+            print("[journal] that was the last one" if step > 0 else "[journal] that was the first one")
+            self._sound("huh")
+            return "browse_end"
+        self._album_i, self.showing = j, self._album[j]
+        print(f"[journal] {j + 1} of {len(self._album)}: {self.showing.name}")
+        self.show_photo(self.showing)
+        self._sound("listen")
+        return "browse"
+
+    def _date_card(self, path) -> None:
+        """While a voice memory plays, project a tape label: when it was recorded, and its first words."""
+        try:
+            import json as _json
+            note = _json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+        except Exception:
+            note = {}
+        try:
+            from .body.cards import tape_label
+            card = tape_label(stamp_of(path, note), note.get("said", ""))
+        except Exception as err:                       # a label must never stop the memory playing
+            print(f"[journal] no date card: {err}")
+            return
+        self.show_photo(card)
+        self._card_up = True
 
     def _sync_projection(self) -> None:
         """Start projecting when 'showing' begins, stop when it ends."""
+        if self._card_up and self.mode != "replaying":
+            self._card_up = False
+            if self.mode != "showing":
+                self.show_photo(None)
         if self.mode == "showing" and self.showing is None:
-            photo = self.journal.pick()
+            asked, self._show_asked = self._show_asked, ""
+            if self._album:
+                photo = self._album[self._album_i]
+                self.modes["showing"].left = BROWSE_HOLD
+                print(f"[journal] flipping through {len(self._album)} photos")
+            else:
+                photo = self.journal.find_photo(asked, self._clock_now() or self.today)
             if photo is None:
-                print("[journal] nothing to show (no photos)")
+                print(f"[journal] nothing to show for \"{asked}\"" if asked
+                      else "[journal] nothing to show (no photos)")
                 self.mode = AWAKE
                 return
             self.showing = photo
@@ -440,7 +665,45 @@ class HeirloomBrain:
             self.show_photo(photo)
         elif self.mode != "showing" and self.showing is not None:
             self.showing = None
+            self._album, self._album_i = [], 0
             self.show_photo(None)
+
+    def _unprompted(self) -> None:
+        """Whether it wants anything right now, and if so, doing it (behavior/wants.py).
+
+        Only in the plain awake state: a droid that interrupts its own nap, sulk or photo to make
+        small talk is not a creature with wants, it is a bug.
+        """
+        if self.mode != AWAKE or self.expr.name:
+            return
+        seen, photos, anniversary = self._world
+        if self.t - seen > 5.0:                       # the journal is on disk: don't stat it 30x a second
+            found = self.journal.photos()
+            anniversary = self.journal.find_photo("a year ago today",
+                                                  self._clock_now() or self.today) is not None
+            photos, seen = len(found), self.t
+            self._world = (seen, photos, anniversary)
+        bid = self.wants.step(self.t, World(quiet=self.t - self._last_understood,
+                                            you_there=self._present_since is not None,
+                                            unsure=len(self._open), photos=photos,
+                                            anniversary=anniversary))
+        if bid is None:
+            return
+        print(f"[wants] {bid.want}: {bid.note}")
+        if bid.motion:
+            self.expr.play(bid.motion)
+        if bid.asks and self._open:
+            said, g = self._open.pop(0)
+            genome.register("echo", g)
+            print(f"[wants] \"{said}\" -- it still doesn't know what that was")
+            self._sound("echo")
+        elif bid.shows:
+            self._show_asked = "a year ago today" if bid.note.startswith("a year") else ""
+            self.presence.perk(1.2, 10.0)
+            self._set_mode("showing")
+        elif bid.sound:
+            self.presence.perk(1.5, 14.0)
+            self._sound(bid.sound)
 
     def _reflex(self, name: str) -> None:
         """Reflexes skip reaction files and patina, so they're instant even on a brand new droid,
@@ -499,12 +762,20 @@ class HeirloomBrain:
             self._next_tick = self.t + 60.0
             if any([w.tick(self) for w in self.wear]):
                 self._refresh_character()
+        if self.shyness != self._shy_seen:
+            # Rust also moves outside the tick: patina checks the time apart whenever it is asked
+            # how a move should look, and whenever one is played. Those paths set shyness and have
+            # no way to rebuild presence, so a minute-old notice distance could outlive the rust
+            # that caused it. Catching it here covers every path at the cost of one compare a frame.
+            self._refresh_character()
         current = self.modes.get(self.mode)
         if current and not current.step(dt):
             self.mode, current = AWAKE, None
             self._sync_projection()
         self._shooting_cues()
         self.rewards.expire(self.t)
+        self._run_recount()
+        self._unprompted()      # before the pose is built, so a bid shapes this same frame
 
         # Presence only follows you when the mode allows it (sulking, sleeping and backing off don't).
         attentive = current is None or current.attentive
@@ -530,10 +801,11 @@ class HeirloomBrain:
         ch["drive_x"], ch["drive_z"] = self.roller.x, self.roller.z
         ch["iris"] = min(1.0, max(0.0, ch["iris"]))
         self.pulse.step(dt, self.mode, near)
-        ch["light"] = min(1.0, max(0.0, ch["light"])) * self.pulse.factor(self.mode)   # the heartbeat glow
+        ch["light"] = min(1.0, max(0.0, ch["light"]))   # Nov 18: heartbeat glow removed from what she shows (Riya). pulse.py still runs, nothing draws it
 
         shown = self.mode if self.mode != AWAKE else info["mode"]
-        return Pose(**ch), {**info, "mode": shown, "expression": self.expr.name or ""}
+        caption = self._caption[0] if self.t < self._caption[1] else ""
+        return Pose(**ch), {**info, "mode": shown, "expression": caption or self.expr.name or ""}
 
     # ---------- what the overlay shows ----------
     def wear_state(self) -> dict:
@@ -567,6 +839,7 @@ class HeirloomBrain:
                 "learn_chirp": self.last_learning.get("chirp", ""),
                 "habits_line": next((w.describe() for w in self.wear if w.name == "habits"), ""),
                 "hint": self.hint(),
+                "recount_line": self.recount_line,
                 "pulse": self.pulse.state(self.mode),
                 "dials": {k: round(v, 3) for k, v in self.character.dials.items()},
                 "limit": self.character.wear_limit,
