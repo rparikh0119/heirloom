@@ -520,6 +520,9 @@ class HeirloomBrain:
         # Say so. An echo and the plain "huh?" chirp sound alike to someone who doesn't know
         # to listen for one, so the only way to tell them apart was to read this code (Nov 17).
         print(f"[echo] asking back about \"{said}\" in {len(g)} chirp(s)")
+        for w in self.wear:
+            if w.name == "words" and hasattr(w, "asked"):
+                w.asked(said)
         return "echo"
 
     def _keep_photo(self, e: Event) -> bool:

@@ -24,6 +24,10 @@ LEARN_WINDOW = 6.0       # seconds after "huh?" to show it what you meant
 MAX_WORDS = 6            # only short phrases are learned, never whole sentences
 LEARNABLE = {"wave", "good", "heart", "not_now", "shh", "sleep", "wake", "curious", "offended",
              "scold", "sorry", "show_memory", "take_photo", "go_home", "play_memory"}
+# Nov 18: a reply in words only teaches when it is a real rephrase. "Sorry" or "good job" after
+# her "huh?" is you reacting to her confusion, not telling her what you meant. Gestures teach anything.
+TAUGHT_BY_VOICE = {"wave", "heart", "not_now", "shh", "sleep", "show_memory", "take_photo",
+                   "go_home", "play_memory"}
 COUNTS_FROM = 0.5        # a layer must weigh at least this for its words to be known
 
 
@@ -36,10 +40,15 @@ class WordsWear(Wear):
         self.just_learned: tuple[str, str] | None = None
         self.overheard: list[tuple[str, str]] = []   # (phrase, why) it refused to learn
         self.unsure: list[str] = []                  # no clear cue: what the echo should ask about
+        self._asked: str | None = None               # Nov 18: the last phrase she actually echoed back
 
     def attach(self, cartridge, brain) -> None:
         super().attach(cartridge, brain)
         self.brain = brain
+
+    def asked(self, said: str) -> None:
+        """She echoed this one back. Only a phrase she actually asked about can be taught (Nov 18)."""
+        self._asked = normalize(said)
 
     def record(self, event, mode: str, t: float) -> bool:
         self.just_learned = None
@@ -67,6 +76,10 @@ class WordsWear(Wear):
         if self._pending and event.name in LEARNABLE and not event.data.get("understood"):
             phrase, when = self._pending
             self._pending = None
+            if phrase != self._asked:
+                return False             # she never asked about it, so nothing was being taught
+            if event.source == "voice" and event.name not in TAUGHT_BY_VOICE:
+                return False
             if t - when <= LEARN_WINDOW:
                 page = self.cart.read_page(self.cart.active.id, self.name)
                 old = page.get(phrase, {})

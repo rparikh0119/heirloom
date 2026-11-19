@@ -68,7 +68,9 @@ EXTRA: dict[str, list[str]] = {
                     "show me a picture", "show me a photo", "memories", "a memory", "remember when",
                     "flip through", "go through", "show me the pictures", "show me the photos", "show me my pictures",
                     "show me my photos", "show me pictures", "show me photos", "show me all", "pictures i took",
-                    "photos i took", "let me see the pictures", "let me see the photos"],
+                    "photos i took", "let me see the pictures", "let me see the photos",
+                    "can i see a picture", "can i see the picture", "can i see a photo", "can i see that memory",
+                    "let me see a picture", "show me the memory", "see a picture of"],
     "go_home": ["back to your spot", "go back to your spot", "back you go", "go to your spot", "return"],
     "take_photo": ["take a pic", "snap a photo", "snap a picture", "say cheese", "take our picture",
                    "take my picture", "take a picture of this", "photo time", "picture time", "take a photo of this"],
@@ -84,7 +86,8 @@ EXTRA: dict[str, list[str]] = {
     "prev_photo": ["previous", "the previous one", "go back one", "back one", "the one before", "before that",
                    "previous picture", "previous photo", "go backwards", "the one before that", "back", "backwards", "wait go back"],
     "play_memory": ["play the recording", "play a recording", "play my message", "play the message",
-                    "play that back", "let me hear it", "play the one", "play my recording", "play it again"],
+                    "play that back", "let me hear it", "play the one", "play my recording", "play it again",
+                    "play the memory", "play the last recording", "play the last one", "play my last recording"],
 }
 
 
