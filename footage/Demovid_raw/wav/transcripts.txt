@@ -1,0 +1,61 @@
+=== C1
+0:01.1-0:50.5  Sleep. Good morning. Hi. Good job. You're annoying. Wait, I'm sorry, but not right now. Sleep.
+=== C2
+0:01.7-0:03.7  You
+=== C3
+0:01.3-0:23.9  Hi, what's my favorite color?
+=== C4
+0:03.1-0:04.1  What's my...
+=== C5
+0:10.3-0:11.5  Hi
+0:12.8-0:14.4  What's my favorite color?
+0:14.4-0:20.8  Make me a sandwich
+0:20.8-1:02.8  Do a flip. Hi. Hey dog
+1:03.3-1:32.9  Hey girlfriend
+1:32.9-1:34.0  Sorry
+1:34.0-1:50.0  Hey bean
+1:50.0-1:52.9  Sup?
+1:52.9-1:53.9  Yo
+1:53.9-1:58.3  Hey yo
+1:58.3-2:07.2  pineapple pineapple
+=== C6
+0:03.5-1:24.1  Peekaboo. Peekaboo. Peekaboo. What's good? Strawberry. Strawberry. Banana. Banana.
+1:24.1-1:41.6  Cucumber. Cucumber.
+=== C7
+0:02.5-0:28.5  Hi. Take a picture of my monster. Take a picture of my notebook. Can I see a picture of my monster?
+=== C8
+0:01.5-0:05.5  Hi!
+0:05.5-0:35.7  Take a picture of my monster. Take a picture of my notebook. Show me a memory of my monster.
+0:35.7-0:38.7  Can you show me memories from the last hour?
+0:38.7-0:51.6  Next. Next.
+0:51.6-1:04.8  Say cheese. Can I see that memory please?
+1:04.8-1:07.8  Next. Next.
+1:07.8-1:31.9  Next. Not now. Play the recording about grilled cheese. I miss my mom's grilled cheese.
+1:32.9-1:39.9  We're wearing because today I'm finally passing down the ancient secret family secret.
+1:39.9-1:46.9  The official world famous lunch every single day when you were little grilled cheese.
+1:46.9-1:57.7  And there goes made with love, butter, and zero nutritional value.
+1:57.7-2:02.3  I hope you enjoy it. Bye.
+2:02.3-2:05.3  Hey, I'm so hungry.
+2:05.3-2:07.3  Can you play the memory about grilled cheese?
+2:07.3-2:22.7  Hey, I'm kind of hungry. Can you play the recording about grilled cheese?
+2:22.7-2:26.7  Play the recording about my mom's grilled cheese.
+2:26.7-2:33.7  We're wearing because today I'm finally passing down the ancient secret family secret.
+2:33.7-2:40.7  The official world famous lunch every single day when you were little grilled cheese.
+2:40.7-2:51.7  And there goes made with love, butter, and zero nutritional value.
+2:51.7-2:56.1  I hope you enjoy it. Bye.
+2:56.1-3:03.9  Can you play the memory about grilled cheese?
+3:03.9-3:06.9  Can you play the recording about grilled cheese from my mom?
+3:06.9-3:15.9  We're wearing because today I'm finally passing down the ancient secret family secret.
+3:16.9-3:25.3  The official world famous lunch every single day when you were little grilled cheese.
+3:25.3-3:33.7  And there goes made with love, butter, and zero nutritional value.
+3:33.7-3:36.7  I hope you enjoy it. Bye.
+3:36.7-4:13.2  Good night. Record a message or wake. Wake. Record a message for me.
+4:13.2-4:20.2  Hey, Futureia. It's the Thursday or Wednesday night right before finals.
+4:20.2-4:25.3  Can you play the last recording?
+4:25.3-4:29.3  Hey, Futureia. It's...
+4:29.3-4:35.8  Hey, record this.
+4:35.8-4:43.8  Hey, Futureia. It's November 18th, the Wednesday before the last day of class, my fall quarter of senior year.
+4:43.8-4:51.8  I'm so excited to go home. I cannot wait to be done with this, but I've had such a blast working on you this last 10 weeks.
+4:51.8-4:59.1  Can you play the last recording?
+4:59.1-5:07.1  Hey, Futureia. It's November 18th, the Wednesday before the last day of class, my fall quarter of senior year.
+5:07.1-5:16.1  I'm so excited to go home. I cannot wait to be done with this, but I've had such a blast working on you this last 10 weeks.
